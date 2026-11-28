@@ -77,6 +77,20 @@ await writeFile(new URL('artifacts/try-browser-build.json',root),JSON.stringify(
 },null,2)+'\n');
 console.log(`Built try page (${Buffer.byteLength(tryHtml)} bytes).`);
 
+// Trade page: the settlement circuit's draw, then a signed swap of two tokens.
+const tradePage = await esbuild.build({
+  absWorkingDir: root.pathname, entryPoints: ['browser/trade.mjs'], bundle: true, write: false,
+  format: 'iife', platform: 'browser', target: 'es2022', loader: { '.hex': 'text' }, legalComments: 'inline', metafile: true,
+});
+if(Object.keys(tradePage.metafile.inputs).some(path=>/browser\/(lab-chain|wallet|app|private-peer)\.mjs$/.test(path))) throw new Error('Settlement-app or lab code leaked into the trade page');
+const tradeTemplate = await readFile(new URL('browser/trade.html',root),'utf8');
+const tradeHtml = tradeTemplate.replace('<!-- BUNDLE -->', () => `<script>${tradePage.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+await writeFile(new URL('build/browser/trade.html',root),tradeHtml);
+await writeFile(new URL('artifacts/trade-browser-build.json',root),JSON.stringify({
+  status:'Trade page compiled', htmlBytes:Buffer.byteLength(tradeHtml), htmlSha256:createHash('sha256').update(tradeHtml).digest('hex'), walletRequests:'only on a click, after a price is agreed',
+},null,2)+'\n');
+console.log(`Built trade page (${Buffer.byteLength(tradeHtml)} bytes).`);
+
 // Public home page has its own small bundle, with no wallet or MPC dependency.
 const landing = await esbuild.build({
   absWorkingDir: root.pathname, entryPoints: ['browser/landing.mjs'], bundle: true, write: false,

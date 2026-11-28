@@ -16,7 +16,7 @@ export function hostedConfiguration({origin,deployment,port='8080',host='127.0.0
 }
 
 const assets=new Map([
-  ['/','index.html'],['/index.html','index.html'],['/app.html','app.html'],['/try.html','try.html'],
+  ['/','index.html'],['/index.html','index.html'],['/app.html','app.html'],['/try.html','try.html'],['/trade.html','trade.html'],
   ['/assets/mark.svg','assets/mark.svg'],
 ]);
 const mime={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml'};

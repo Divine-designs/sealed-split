@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light"><meta name="theme-color" content="#ffffff">
+<title>Sealed Split | Trade two tokens at a price neither had to name</title>
+<meta name="description" content="Each side privately ticks the prices it would accept. One price is drawn. If both ticked it, one transaction swaps the two tokens on X Layer.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<style>
+:root{--ink:#000;--paper:#fff;--graphite:#5e5e5e;--mist:#dcdcdc;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--rule:2px solid var(--ink);--gutter:clamp(20px,4vw,56px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;border-bottom:var(--rule)}
+.top nav{display:flex;gap:28px;align-items:center;font-size:16px}
+.top nav a{text-decoration:none}
+.top nav a:not(.btn):hover,.top nav a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:34px;height:24px;flex:none}
+main{max-width:820px;padding:clamp(32px,5vw,64px) 0 220px}
+.stage{display:none}
+body[data-stage="pick"] .stage[data-s="pick"],body[data-stage="input"] .stage[data-s="input"],body[data-stage="share"] .stage[data-s="share"],
+body[data-stage="join"] .stage[data-s="join"],body[data-stage="run"] .stage[data-s="run"],body[data-stage="result"] .stage[data-s="result"],body[data-stage="verify"] .stage[data-s="verify"]{display:block}
+.count{font-size:15px;color:var(--graphite)}
+h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:10px;max-width:19ch}
+h2{font-size:19px;font-weight:700;margin-top:44px}
+.help{margin-top:16px;max-width:56ch;color:var(--graphite)}
+.minor{margin-top:22px;font-size:15px;color:var(--graphite);max-width:60ch}
+.mini{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:760px}
+.mini li{border-top:var(--rule);padding-top:12px;display:grid;gap:10px;font-size:15px}
+.mini svg{width:56px;height:40px}
+.mini b{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid var(--ink);font-size:13px;margin-right:6px}
+.minor:empty{display:none}
+.go{margin-top:30px;display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;border-radius:0}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.btn.quiet{background:var(--paper);color:var(--ink)}
+.btn.quiet:hover{background:var(--ink);color:var(--paper)}
+body[aria-busy="true"] main button{cursor:progress;opacity:.5}
+.opt{display:grid;grid-template-columns:26px 1fr;gap:16px;align-items:start;padding:18px 0;border-top:1px solid var(--mist);cursor:pointer;max-width:680px;position:relative}
+.list{margin-top:16px}
+.list .opt:first-child{border-top:var(--rule)}
+.list .opt:last-child{border-bottom:var(--rule)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.dot{width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.opt input:checked + .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.opt input:focus-visible + .dot{outline:3px solid var(--ink);outline-offset:3px}
+.opt b{display:block;font-size:19px}
+.opt small{display:block;font-size:15px;color:var(--graphite);margin-top:2px}
+.field{display:block;margin-top:22px;max-width:520px}
+.field>span,.fieldname{display:block;font-size:15px;font-weight:700}
+.fieldname{margin-top:22px}
+.field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.field>small.rule,p.rule{margin-top:8px;font-size:14px;color:var(--graphite);max-width:520px}
+.field input,.field textarea,.field select{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.field textarea{padding:12px 14px;font:12px/1.5 var(--mono);resize:vertical}
+#keep{margin-top:10px}
+#keep .help{max-width:62ch}
+.addr{font-family:var(--mono);font-size:.86em}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:10px}
+.side{border-top:var(--rule);margin-top:26px;padding-top:6px}
+.side .who{font-size:15px;color:var(--graphite);margin-top:10px}
+.side .opt{padding:12px 0}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 16px;margin-top:6px}
+.tick{display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0;font-size:16px;position:relative}
+.tick input{position:absolute;opacity:0;width:1px;height:1px}
+.box{flex:none;width:26px;height:26px;border:2px solid var(--ink);display:grid;place-items:center;background:var(--paper)}
+input:checked + .box{background:var(--ink)}
+input:checked + .box::after{content:"";width:12px;height:7px;border-left:3px solid var(--paper);border-bottom:3px solid var(--paper);transform:translateY(-2px) rotate(-45deg)}
+input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:3px}
+.share{max-width:680px}
+.share .rowx{display:flex;margin-top:8px}
+.share input{flex:1;min-width:0;height:52px;border:2px solid var(--ink);border-right:0;padding:0 14px;font-family:var(--mono);font-size:14px;border-radius:0;background:var(--paper)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;max-width:520px}
+.term{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:center;margin-top:10px;max-width:760px}
+.term input,.term select{min-height:48px;border:2px solid var(--ink);padding:0 12px;background:var(--paper);border-radius:0;font:inherit;min-width:0;width:100%}
+.linkish{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
+.checks{list-style:none;margin:26px 0 0;padding:0;max-width:720px;border-top:var(--rule)}
+.checks li{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid var(--mist);font-size:17px}
+.checks .m{color:var(--graphite)}
+.checks li.ok .m{color:var(--ink);font-weight:700}
+.outcome.plain{background:var(--paper);color:var(--ink)}
+.outcome.plain p{color:var(--graphite)}
+.seal{display:block;background:var(--ink);height:30px;max-width:420px;margin-top:26px}
+.outcome{border:var(--rule);background:var(--ink);color:var(--paper);padding:26px;max-width:720px;margin-top:30px}
+.outcome strong{display:block;font-size:clamp(24px,3vw,34px);line-height:1.08;letter-spacing:-.03em}
+.outcome p{margin-top:12px;max-width:54ch;color:#cfcfcf}
+.facts{margin:26px 0 0;max-width:720px;border-top:var(--rule)}
+.facts div{display:grid;grid-template-columns:220px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--mist);font-size:16px}
+.facts dt{color:var(--graphite)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--rule)}
+#status{margin:0 auto;max-width:1180px;padding:14px var(--gutter);font-size:15px;font-weight:700;min-height:50px;display:flex;gap:12px;align-items:baseline}
+body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10px;background:var(--ink);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){body[aria-busy="true"] #status::before{animation:none}}
+@media (max-width:640px){.pair{grid-template-columns:1fr}.term{grid-template-columns:1fr}.top nav a:not(.btn){display:none}.top .btn{min-height:44px;padding:0 16px}.sides{grid-template-columns:1fr}.go .btn{flex:1 1 100%}.share .rowx{flex-direction:column}.share input{border-right:2px solid var(--ink);border-bottom:0}.facts div{grid-template-columns:1fr;gap:2px}}
+
+body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[data-s="tick"]{display:block}
+.ticks{margin-top:26px;max-width:720px}
+.ticks-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,30%);gap:16px;font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:var(--rule)}
+.choice{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(88px,30%);gap:16px;align-items:center;min-height:72px;padding:12px 0;border-bottom:1px solid var(--mist);cursor:pointer;position:relative}
+.choice input{position:absolute;opacity:0;width:1px;height:1px}
+.choice .t b{display:block;font-size:19px}
+.choice .t small{display:block;font-size:14px;color:var(--graphite)}
+.choice .seal{margin-top:0;max-width:none}
+.seal.small{height:20px;width:120px;margin:0}
+.short{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:15px}
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 14px;max-width:760px}
+@media (max-width:640px){.prices{grid-template-columns:1fr 1fr}}
+</style></head><body data-stage="terms" aria-busy="false">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Sealed Split home">
+      <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8"/><rect x="12" y="14" width="22" height="8"/><rect x="12" y="1" width="10" height="22" fill="#fff" stroke="#000" stroke-width="2"/></svg>
+      Sealed Split
+    </a>
+    <nav aria-label="Main"><a href="try.html">Check a deal</a><a href="trade.html" aria-current="page">Trade</a><a href="app.html">Settle a job</a></nav>
+  </header>
+
+  <main>
+    <!-- the terms -->
+    <section class="stage" data-s="terms">
+      <p class="count">No wallet needed until you both agree on a price.</p>
+      <h1>Trade two tokens at a price neither of you had to name.</h1>
+      <p class="help">You put four prices on the table. Each of you privately ticks the ones you would accept. One price is drawn. If you both ticked it, one transaction swaps the two tokens.</p>
+      <ol class="mini" aria-label="How it works">
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="2" y="3" width="8" height="8"/><rect x="2" y="14" width="8" height="8"/><rect x="2" y="25" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="3" width="30" height="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="14" width="30" height="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="25" width="30" height="8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>1</b> Each ticks prices in private</span></li>
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="4" y="3" width="40" height="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="14" width="40" height="8"/><rect x="4" y="25" width="40" height="8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>2</b> One price is drawn</span></li>
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><circle cx="13" cy="17" r="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="35" cy="17" r="10"/><path d="M18 12h12m0 0l-4-4m4 4l-4 4M30 22H18m0 0l4-4m-4 4l4 4" stroke="#888" stroke-width="2" fill="none"/></svg><span><b>3</b> Both ticked it? The tokens swap</span></li>
+      </ol>
+      <p class="notice" id="off" hidden>Trading is not switched on for this site yet.</p>
+      <div id="terms-form">
+        <h2>Which side are you?</h2>
+        <div class="list">
+          <label class="opt"><input type="radio" name="side" value="seller" checked><span class="dot"></span><span><b>I am selling a token</b><small>You hand over the token and get paid in another.</small></span></label>
+          <label class="opt"><input type="radio" name="side" value="buyer"><span class="dot"></span><span><b>I am buying a token</b><small>You pay in one token and receive the other.</small></span></label>
+        </div>
+        <h2>What is being sold?</h2>
+        <label class="field" for="sell-amount"><span>Amount</span><input id="sell-amount" inputmode="decimal" autocomplete="off" placeholder="0.01"></label>
+        <label class="field" for="sell-token"><span>Token being sold</span><small>Its contract address on this network.</small><input id="sell-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
+        <p class="short" id="shortcuts" hidden><button class="linkish" type="button" data-fill="sell-token" data-token="WOKB">Use WOKB</button><button class="linkish" type="button" data-fill="sell-token" data-token="USDT">Use USDT</button></p>
+        <h2>Paid in which token, at which four prices?</h2>
+        <label class="field" for="pay-token"><span>Token it is paid in</span><input id="pay-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
+        <p class="short"><button class="linkish" type="button" data-fill="pay-token" data-token="USDT">Use USDT</button><button class="linkish" type="button" data-fill="pay-token" data-token="WOKB">Use WOKB</button></p>
+        <p class="fieldname">Four prices for the whole amount, lowest first</p>
+        <div class="prices">
+          <label class="field" for="price-0"><span>Price 1</span><input id="price-0" inputmode="decimal" autocomplete="off" placeholder="0.80"></label>
+          <label class="field" for="price-1"><span>Price 2</span><input id="price-1" inputmode="decimal" autocomplete="off" placeholder="0.82"></label>
+          <label class="field" for="price-2"><span>Price 3</span><input id="price-2" inputmode="decimal" autocomplete="off" placeholder="0.84"></label>
+          <label class="field" for="price-3"><span>Price 4</span><input id="price-3" inputmode="decimal" autocomplete="off" placeholder="0.86"></label>
+        </div>
+        <div class="go"><button class="btn" id="next" type="button">Continue</button></div>
+        <p class="minor">Both of you will see these four prices. What stays private is which of them each of you would accept.</p>
+      </div>
+    </section>
+
+    <!-- tick, first person -->
+    <section class="stage" data-s="tick">
+      <p class="count">Your ticks</p>
+      <h1>Tick every price you would accept.</h1>
+      <p class="help">One of the four will be drawn. Your ticks cannot change which one, so on a single attempt the honest answer is your best answer.</p>
+      <dl class="facts" id="a-sum"></dl>
+      <div class="ticks"><div class="ticks-h"><span>You would accept</span><span>Their answer</span></div><div id="ticks-a"></div></div>
+      <div class="go"><button class="btn" id="go" type="button">Lock my ticks and create the link</button><button class="btn quiet" id="back" type="button">Back</button></div>
+      <p class="minor">Your ticks stay in this browser. The link carries the four prices, never your ticks.</p>
+    </section>
+
+    <section class="stage" data-s="share">
+      <p class="count">Waiting for the other person</p>
+      <h1>Send this link.</h1>
+      <p class="help">Keep this page open. When they have ticked, your two browsers connect directly and draw one price. Anyone who has the link can be the other person, so send it only to them.</p>
+      <div class="share">
+        <label class="field" for="share-link" style="max-width:none"><span>Link for the other person</span><small>It works once and expires in 25 minutes.</small></label>
+        <div class="rowx"><input id="share-link" readonly><button class="btn" id="copy" type="button">Copy link</button></div>
+      </div>
+      <span class="seal" role="img" aria-label="Your ticks are sealed"></span>
+      <p class="minor">Your ticks are sealed in this browser.</p>
+    </section>
+
+    <!-- tick, second person -->
+    <section class="stage" data-s="join">
+      <p class="count">You were invited to a private trade</p>
+      <h1 id="j-title">Opening the invitation.</h1>
+      <p class="help">The other person put four prices on the table and has locked their ticks. Tick every price you would accept. One will be drawn.</p>
+      <dl class="facts" id="j-sum"></dl>
+      <div class="ticks"><div class="ticks-h"><span>You would accept</span><span>Their answer</span></div><div id="ticks-b"></div></div>
+      <div class="go"><button class="btn" id="join-go" type="button" hidden>Lock my ticks and draw</button></div>
+      <p class="minor">Your ticks stay in this browser. Check the token addresses above: they are read from the chain, not from the other person.</p>
+    </section>
+
+    <section class="stage" data-s="run">
+      <p class="count">Working</p>
+      <h1>Drawing one price.</h1>
+      <p class="help">Your two browsers run the circuit together on both sets of ticks. Neither sees the other's. On a slow connection or through a VPN this can take up to a minute.</p>
+      <span class="seal" role="img" aria-label="Sealed"></span>
+    </section>
+
+    <section class="stage" data-s="result">
+      <p class="count">The draw</p>
+      <h1>Done.</h1>
+      <div class="outcome" id="outcome"><strong id="result-title" role="status" aria-live="polite"></strong><p id="result-body"></p></div>
+      <ul class="checks" id="result-levels"></ul>
+      <div id="swap" hidden>
+        <h2>Swap the tokens</h2>
+        <p class="help">Each of you connects a wallet, allows the swap to take exactly your side, and signs the same trade. Then one transaction moves both tokens, or nothing moves.</p>
+        <label class="field" id="swap-wallet-row" for="swap-wallet" hidden><span>Wallet</span><small>The wallets found in this browser.</small><select id="swap-wallet"></select></label>
+        <ul class="checks">
+          <li id="swap-me"><span>Your wallet</span><span class="m">Not yet</span></li>
+          <li id="swap-them"><span>Their wallet</span><span class="m">Not yet</span></li>
+          <li id="swap-my-allow"><span id="swap-my-allow-label">You allow the swap to take your side</span><span class="m">Not yet</span></li>
+          <li id="swap-their-allow"><span id="swap-their-allow-label">They allow the swap to take their side</span><span class="m">Not yet</span></li>
+          <li id="swap-my-sig"><span>Your signature</span><span class="m">Not yet</span></li>
+          <li id="swap-their-sig"><span>Their signature</span><span class="m">Not yet</span></li>
+          <li id="swap-done"><span>Both tokens moved</span><span class="m">Not yet</span></li>
+        </ul>
+        <div class="go"><button class="btn" id="swap-go" type="button">Connect my wallet</button></div>
+        <p class="minor" id="swap-note"></p>
+      </div>
+      <div class="go"><button class="btn quiet" id="again" type="button">Start another trade</button></div>
+      <p class="minor">Unaudited prototype. Use small amounts. The draw tells each of you something: a deal shows the other side accepted that price, and trying again reveals more. The swap contract has no owner and takes no fee; it moves only what both of you signed.</p>
+    </section>
+  </main>
+</div>
+<div class="dock"><p id="status" role="status" aria-live="polite"></p></div>
+<!-- BUNDLE -->
+</body></html>
