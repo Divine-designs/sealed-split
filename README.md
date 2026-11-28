@@ -5,10 +5,97 @@
 Whoever names a price first loses ground. With Sealed Split, each side types its limits in private and a
 TapeOut circuit checks whether every term fits. Both learn the answer, not each other's numbers.
 
+What is new underneath: **TapeOut circuits that run on private inputs.** Every input to a TapeOut circuit is public
+today. This project runs the same circuits between two browsers so that neither person's input is ever shown to the
+other, to us, or to the chain.
+
 Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
-> **Status, 28 November 2026.** The circuits and contracts are live on X Layer mainnet (addresses below). There is
-> no public site yet, and it has not yet been used with a real wallet extension.
+> **Status, 29 November 2026.** Four circuits and four contracts are live on X Layer mainnet. `npm run verify` checks
+> every claim about them against X Layer, read-only and with no wallet: **24 of 24 checks passed**. Every claim and
+> where to check it: [JUDGES.md](JUDGES.md). Not done yet: a public site, and a run with real wallet extensions on
+> mainnet. Everything below was run with test wallets on a local chain or on a copy of X Layer.
+
+## The story
+
+The names are made up. The numbers are real: each scene below is a run that exists in this repository, and
+`npm run verify` replays scene one on X Layer's own circuit.
+
+### Scene one: Ada and Kofi check a project (no wallet, no money)
+
+Kofi wants a logo. Ada designs logos. Neither wants to say a number first. Kofi opens "Check a deal", picks the
+freelance template, types his limits and sends Ada a link. She types hers.
+
+| Term | Kofi types, in private | Ada types, in private |
+|---|---|---|
+| Project fee (USDT) | the most he would pay: 3,000 | the least she would take: 2,400 |
+| Days to deliver | the longest he can wait: 30 | the fewest she needs: 21 |
+| Paid upfront (%) | the most he would pay upfront: 30 | the least she needs upfront: 25 |
+
+```mermaid
+sequenceDiagram
+  actor K as Kofi's browser
+  participant M as Message service
+  actor A as Ada's browser
+  participant X as X Layer
+  K->>M: link with the three terms, no numbers
+  A->>M: opens the link
+  Note over K,A: the two browsers connect directly
+  K-->>A: circuit 8, scrambled
+  A-->>K: runs it without seeing what anything means
+  Note over K,A: both screens: "Every term fits. There is room for a deal."
+  Note over X: circuit 8 is public on X Layer. Nothing about this check is sent there.
+```
+
+Both screens say **"Every term fits. There is room for a deal."** Ada still does not know Kofi would have paid
+3,000, and Kofi does not know she would have taken 2,400. They can now talk price knowing it is worth their time.
+
+**The other ending.** Had Ada needed 50% upfront, both screens would say **"Not as things stand. At least one term
+does not fit."** Neither learns which term, and they have lost two minutes, not two weeks.
+
+If they want it on record, each signs the result with a wallet and one fingerprint goes on X Layer: two addresses
+and a time, no terms and no numbers.
+
+### Scene two: Mei and Tunde agree a price, then swap (two wallets)
+
+Mei has 0.01 OKB to sell and Tunde wants to pay in USD₮0. They are already talking; the open question is the price.
+Mei puts four prices on the table. Each privately ticks the ones they would accept.
+
+| Price for 0.01 WOKB | 0.80 | 0.82 | 0.84 | 0.86 |
+|---|---|---|---|---|
+| Mei (selling) ticks | | ✓ | ✓ | ✓ |
+| Tunde (buying) ticks | ✓ | ✓ | ✓ | |
+
+```mermaid
+flowchart TB
+  T["Both tick in private<br/>(circuit 7, the settlement rule)"] --> D{{"One of the four prices is drawn.<br/>Did both tick it?"}}
+  D -- "yes: 0.84 was drawn" --> S["Each allows the swap contract to take their side<br/>and signs the same trade"]
+  S --> X["One transaction on X Layer:<br/>0.01 WOKB to Tunde, 0.84 USD₮0 to Mei,<br/>or nothing moves"]
+  D -- "no" --> N["'No deal on this draw.'<br/>Neither learns which price was drawn,<br/>or what the other ticked"]
+```
+
+0.84 was drawn, and both had ticked it. Mei held plain OKB, so the page offered to wrap exactly 0.01 of it. Each
+allowed the swap contract to take their side and signed. One transaction moved both tokens. The contract has no
+owner, takes no fee and held nothing afterwards.
+
+Neither of them can steer the draw: the price is chosen by two coin flips from each side, mixed together. This is
+for a deal two people are already negotiating. For an ordinary swap at the market price, a DEX is faster.
+
+### Scene three: Zainab and Leo settle a disputed job (payment already in escrow)
+
+Zainab paid 0.50 USD₮0 into escrow for work by Leo, and they disagree about how good it was. The usual next step is
+a judge who gives one of them everything. First, each privately ticks which splits of the money they could live
+with. One split is drawn. Both had ticked it, both signed, and the escrow paid: Leo received 0.49, the two 1% fees
+took 0.01, and the judge was never asked. Had the draw missed, the judge would decide exactly as before.
+
+### Where each scene has been run
+
+| Scene | Run where | Result |
+|---|---|---|
+| One | Two separate Chrome processes joined by a link; and its numbers on circuit 8 through X Layer's own `eval` | Same answer on both pages in about 1.5 seconds; X Layer agrees |
+| Two | Two Chrome processes on a copy of X Layer with the real WOKB, USD₮0 and swap contract code, test wallets | 0.01 WOKB one way, 0.84 USD₮0 the other, one transaction |
+| Three | Two Chrome processes on a copy of X Layer with the real TapeOut processor and USD₮0, test wallets | Leo +0.49, Zainab −0.50, fees 0.005 + 0.005 |
+| Any of them with real wallet extensions on mainnet | **Not yet** | |
 
 ## On X Layer (chain 196)
 
@@ -30,7 +117,7 @@ current record contract added in blocks 77,137,319 and 77,137,324; every transac
 `deployments/transactions.txt`, and the file the site serves is `deployments/xlayer.json`. After deployment each circuit
 was read back from the chain and matched its file byte for byte, and X Layer's own `eval` of circuit 7 matched the
 specification on all 4,096 inputs. `npm run verify` repeats all of this, read-only and without a wallet, and also compares
-each contract's deployed code with this repository's build: 22 of 22 checks passed on 28 November.
+each contract's deployed code with this repository's build.
 
 The first record contract, `0xF67151f227625C8d190cF4b50Cb06184EA635D36`, is still on chain and no longer used: it refused
 a person's own signature when their account carries code (EIP-7702). Nothing was ever recorded in it.
@@ -82,6 +169,19 @@ In a scan of 88 public repositories for this hackathon on 28 November, none ran 
 states in its README that TapeOut has "no shielded inputs" (`artifacts/claude-field-scan-2026-11-28.md`). That scan
 sees only public repositories that name the hackathon.
 
+## How it compares
+
+| | What you give up | What Sealed Split does instead |
+|---|---|---|
+| Haggling in a chat | Someone names a number first, and the other side anchors on it | Both learn only whether there is room for a deal |
+| Telling a broker or a mutual friend your limit | You must trust them not to pass it on | Nobody receives the numbers, including us |
+| A DEX | Nothing, for an ordinary swap. It is faster and needs no second person. | Not a replacement. The trade page is for a price two people are negotiating, such as a large or unlisted amount. |
+| An escrow with a judge | The judge gives one side everything, and decides after a dispute has already gone sour | A private attempt at a split first. If it misses, the judge decides as before. |
+| A TapeOut circuit as it is today | Every input is public, so it cannot hold a private number | The same circuit, read from the same processor, run on inputs that stay private |
+
+What this does not have and others do: it works for two people, not a crowd; both must be online at the same time;
+and nobody is matched with anybody. You bring the other person.
+
 ## How privacy works
 
 - **Method:** garbled circuits (authenticated garbling), from the open-source `emp-wasm` 0.3.2 engine, pinned and
@@ -96,7 +196,7 @@ sees only public repositories that name the hackathon.
 
 | Check | Result |
 |---|---|
-| Every claim about X Layer, against X Layer (`npm run verify`, read-only, no wallet) | Circuits 7 to 10 byte for byte, X Layer's own `eval` against the specification, each contract's deployed code against this repository's build, the tokens, and all deployment transactions. It prints a score and names anything that does not match. |
+| Every claim about X Layer, against X Layer (`npm run verify`, read-only, no wallet) | 24 of 24 on 29 November. Circuits 7 to 10 byte for byte, the story's numbers on circuit 8, X Layer's own `eval` against the specification, each contract's deployed code against this repository's build, the tokens, and all deployment transactions. It prints a score and names anything that does not match. |
 | Automated tests (`npm test`) | 129 pass |
 | Contract tests (`forge test --offline` in `contracts/`) | 85 pass. The record contract accepts a record only with both signatures, bound to the fingerprint, the pair and their order, a deadline, the contract and the chain. A different pair recording the same fingerprint cannot block or replace the real pair. |
 | Token trade, two Chrome processes with test wallets on a local chain | A private draw, both approvals, both signatures, one transaction: the seller gave 0.5 and received the agreed price, the buyer the reverse, the contract held nothing. No wallet request before a price was agreed. A second trade was signed by both and then cancelled by one: nothing moved and "Swap now" disappeared on both pages. |
@@ -120,8 +220,29 @@ sees only public repositories that name the hackathon.
 All browser runs were headless Chrome on one machine with an injected test wallet backed by local test accounts.
 The settlement contract has not changed since 18 November; the record contract was added on 28 November.
 
-## Limits
+## Trust and limits
 
+**What you rely on, and on whom.**
+
+- **The cryptography is not ours.** It is the open-source `emp-wasm` 0.3.2 engine, pinned and checked against its
+  published fingerprint on every build. If it is wrong, the privacy is wrong.
+- **We serve the page.** Whoever controls the site controls the code your browser runs and the contract addresses it
+  points approvals at. Nothing in this project protects you from a tampered page.
+- **The swap contract and the record contract have no owner.** Nobody can pause, change or drain them, us included.
+  `npm run verify` checks that the code on chain is the code in this repository.
+- **The escrow has an owner: the address that deployed it.** That address can upgrade the escrow, receives the two
+  1% fees and is the judge on jobs opened through the app. Fine for a demonstration, not for real customers.
+- **The message service sees only ciphertext.** It can refuse to pass messages, which stops a check; it cannot read one.
+- **Two reviews, both by a separate AI reviewer told to find faults, not by an audit firm.** Their findings and what
+  was done are in `artifacts/claude-independent-review-2026-11-28.md` and `artifacts/claude-trade-review-2026-11-28.md`.
+  The fixes were not re-read by the reviewer.
+
+**Limits.**
+
+- **A token trade needs a counterparty you already have.** There is no list of offers and no matching.
+- **A trade's draw can miss.** If you both ticked two of the four prices, one draw gives a deal half the time.
+- **A signed trade can be completed by the other person for up to ten minutes.** The page says until when, and has a
+  cancel button. Tokens that take a fee on transfer cannot be traded here; the contract refuses them.
 - **Two people only.** No votes, no auctions with many bidders.
 - **Pure-logic circuits only.** Circuits with memory (latches) or references to other circuits are refused, and the
   page says why.
@@ -157,7 +278,7 @@ Requires Node.js 22 or later.
 ```sh
 npm ci --ignore-scripts
 npm run browser:prepare      # fetches the pinned engine and checks its fingerprint
-npm run browser:build        # writes build/browser/{index,try,app}.html
+npm run browser:build        # writes build/browser/{index,try,trade,app}.html
 npm test
 ```
 
@@ -202,6 +323,7 @@ and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the sett
 | `server/` | The message service and the hosted site |
 | `test/` | The automated tests |
 | `design/` | The design brief and screenshots of every step |
+| `JUDGES.md`, `scripts/verify-xlayer.mjs` | Every claim with where to check it, and the read-only command that checks the on-chain ones |
 | `docs/research-notes.md` | The detailed build log: experiments, mechanism findings, evidence plan |
 | `artifacts/` | Review notes, measurements and run scripts |
 

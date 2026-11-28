@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { encodeFunctionData, decodeFunctionResult, parseAbi } from 'viem';
 import { evaluatePlain } from '../src/packages.mjs';
-import { templates, questionCircuit, netlistHex } from '../src/circuits.mjs';
+import { templates, questionCircuit, netlistHex, answerBits, readQuestion } from '../src/circuits.mjs';
 const at = p => new URL('../' + p, import.meta.url), quick = process.argv.includes('--quick');
 const dep = JSON.parse(readFileSync(at('deployments/xlayer.json'), 'utf8'));
 const abi = parseAbi(['function eval(uint256,bytes) view returns (bytes)', 'function netlist(uint256) view returns (bytes)', 'function symbol() view returns (string)', 'function decimals() view returns (uint8)',
@@ -53,6 +53,16 @@ for (const c of seen.values()) {
     let seed = Number(circuitId) * 7919; const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 16 & 1;
     for (let i = 0; i < 12; i++) { const bits = i === 0 ? Array(c.nIn).fill(0) : i === 1 ? Array(c.nIn).fill(1) : Array.from({ length: c.nIn }, rand);
       must((await call(dep.processor, 'eval', [circuitId, pack(bits)])) === pack(evaluatePlain(c, bits)), 'input ' + i + ' disagrees'); } });
+}
+
+// ---- the README's story, on the public circuit. Asking X Layer directly shows the numbers to everyone,
+// which is the problem this project removes: the private engine reaches the same answers without that.
+{
+  const q = templates.find(t => t.id === 'freelance').question, c = questionCircuit(q), circuitId = BigInt(dep.circuitId) + 1n;
+  const ask = async (kofi, ada) => { const bits = [...answerBits(q, kofi), ...answerBits(q, ada)], out = await call(dep.processor, 'eval', [circuitId, pack(bits)]);
+    must(out === pack(evaluatePlain({ nIn: c.nIn, nOut: c.nOut, netlist: Buffer.from(netlistHex(c).slice(2), 'hex') }, bits)), 'X Layer and this repository disagree'); return readQuestion(q, [parseInt(out.slice(2, 4), 16) & 1]).fits; };
+  await check(`the README's story on circuit ${circuitId}: Kofi (3,000 / 30 days / 30%) and Ada (2,400 / 21 days / 25%) have room for a deal`, async () => must(await ask([3000, 30, 30], [2400, 21, 25]) === true, 'X Layer says no'));
+  await check(`the story's other ending: if Ada needs 50% upfront, circuit ${circuitId} says no`, async () => must(await ask([3000, 30, 30], [2400, 21, 50]) === false, 'X Layer says yes'));
 }
 
 // ---- contracts
