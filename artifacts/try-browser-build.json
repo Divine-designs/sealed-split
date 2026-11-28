@@ -1,6 +1,6 @@
 {
   "status": "Try page compiled",
-  "htmlBytes": 1895400,
-  "htmlSha256": "c9009256d0dfe1bdc1d0fe8db8b4b128164a356852ba5143845eeeaf125ca3e6",
+  "htmlBytes": 1895419,
+  "htmlSha256": "79fb22eca7185dd90350648c131296c79e30bd312bda78468b28c2d9f65cdfc1",
   "walletRequests": "only on a click, for the optional record step"
 }

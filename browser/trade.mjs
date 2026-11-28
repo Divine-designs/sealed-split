@@ -5,11 +5,11 @@
 // transaction moves both tokens. The draw needs no wallet; the swap does.
 import { toBristol } from '../src/bristol.mjs';
 import netlistText from '../artifacts/claude-posted-price-4.tapnet.hex';
-import { XLAYER_RPC, hex32, isAddress, short, runOver, connection, waitForSlot, pause, chainRead, ensureChain } from './link-run.mjs';
+import { hex32, isAddress, short, runOver, connection, waitForSlot, pause, chainRead, ensureChain } from './link-run.mjs';
 import { parseInviteLink, openInviteChannel, checkInviteService } from './invite-channel.mjs';
 import { loadSiteDeployment } from './site-config.mjs';
 import { watchWallets, wallets, walletById, rememberWallet, rememberedWallet } from './wallet-pick.mjs';
-import { checkTerms, toUnits, fromUnits, drawInputs, readDraw, makeTrade, tradeTypedData, typedForHashing, signedBy, executeCall, tokenCall, tokenResult, swapAbi, LEVELS } from '../src/trade.mjs';
+import { checkTerms, toUnits, fromUnits, drawInputs, readDraw, makeTrade, tradeTypedData, typedForHashing, signedBy, executeCall, cancelCall, plainSymbol, tokenCall, tokenResult, swapAbi } from '../src/trade.mjs';
 import { encodeFunctionData, decodeFunctionResult, hashTypedData } from 'viem';
 
 const $ = id => document.getElementById(id);
@@ -40,11 +40,14 @@ async function tokenInfo(address) {
   let symbol, decimals;
   try { symbol = tokenResult('symbol', await read(address, tokenCall('symbol'))); decimals = Number(tokenResult('decimals', await read(address, tokenCall('decimals')))); }
   catch (error) { if (error.network) throw error; throw new Error(`${short(address)} does not answer like a token on this network.`); }
-  if (typeof symbol !== 'string' || !symbol || symbol.length > 24 || !Number.isInteger(decimals) || decimals > 36) throw new Error(`${short(address)} does not answer like a token on this network.`);
-  return { address, symbol, decimals };
+  if (typeof symbol !== 'string' || !symbol || !Number.isInteger(decimals) || decimals > 36) throw new Error(`${short(address)} does not answer like a token on this network.`);
+  if (!plainSymbol(symbol)) throw new Error(`The token at ${address} gives itself a name this page will not show (spaces, hidden characters or a leading digit). That is a common trick. Do not trade it here.`);
+  // Anyone can make a token with any name. Only an address on this short list is treated as known.
+  const known = config.chainId === 196n && Object.values(TOKENS).some(a => a.toLowerCase() === address.toLowerCase());
+  return { address, symbol, decimals, known };
 }
 const amount = (units, token) => `${fromUnits(units, token.decimals)} ${token.symbol}`;
-const describeTerms = d => `${amount(d.terms.sellAmount, d.tokens.sell)} for one of four prices in ${d.tokens.pay.symbol}`;
+const DROPPED = 'The connection dropped before the draw finished. The other person may already have seen the result, so count this as a used attempt.';
 
 // ---- the four prices, as rows to tick -------------------------------------------------------------
 function tickRows(target, d, mySide) {
@@ -59,8 +62,10 @@ const ticked = target => Array.from(target.querySelectorAll('input'), box => box
 const sideOf = (terms, party) => party === 0 ? terms.maker : terms.maker === 'seller' ? 'buyer' : 'seller';
 
 // ---- the private draw -------------------------------------------------------------------------------
-async function showDraw(link, output, party) {
+async function showDraw(link, output, party, inputs) {
   const result = readDraw(output), d = deal, mySide = sideOf(d.terms, party);
+  // A deal can only be at a price I ticked. Anything else means the result cannot be trusted.
+  if (result.deal && inputs[result.level] !== 1) throw new Error('The result names a price you did not tick. Do not trade on it. Start again.');
   $('outcome').classList.toggle('plain', !result.deal);
   $('result-title').textContent = result.deal ? `You both accepted ${amount(d.terms.prices[result.level], d.tokens.pay)}.` : 'No deal on this draw.';
   $('result-body').textContent = result.deal ? `${amount(d.terms.sellAmount, d.tokens.sell)} for ${amount(d.terms.prices[result.level], d.tokens.pay)}. Nothing moves until you each allow it and sign.`
@@ -87,8 +92,8 @@ async function hostRun() {
     await link.pc.setRemoteDescription(hello.description);
     await room.send('buyer-payment', { v: 3, description: await link.describeLocal('answer') });
     await link.waitOpen(); stage('run'); say('Drawing one price.');
-    const { output } = await runOver(link, 0, compiled, inputs, 'posted-price');
-    await showDraw(link, output, 0);
+    const { output } = await runOver(link, 0, compiled, inputs, 'posted-price', DROPPED);
+    await showDraw(link, output, 0, inputs);
   })().catch(error => { if (channel === room) { if (document.body.dataset.stage === 'share') stage('run'); failed(error); } });
 }
 async function guestRun() {
@@ -102,78 +107,104 @@ async function guestRun() {
   if (reply.v !== 3 || reply.description?.type !== 'answer') throw new Error('The other page sent something this page does not understand.');
   await link.pc.setRemoteDescription(reply.description);
   await link.waitOpen(); say('Drawing one price.');
-  const { output } = await runOver(link, 1, compiled, inputs, 'posted-price');
-  await showDraw(link, output, 1);
+  const { output } = await runOver(link, 1, compiled, inputs, 'posted-price', DROPPED);
+  await showDraw(link, output, 1, inputs);
 }
 
 // ---- the swap ---------------------------------------------------------------------------------------
-// Each person: connect a wallet, allow the swap contract to move exactly their side, sign the trade.
-// Then either of them sends one transaction that moves both tokens.
-function setRow(id, done, text) { const row = $(id); row.classList.toggle('ok', done); row.children[1].textContent = text; }
+// Each person: connect a wallet, allow the swap contract to move their side, sign the trade.
+// Then either of them sends one transaction that moves both tokens. Until the time limit, a signed
+// trade can be completed by the other person alone, so the signer can cancel it.
+function setRow(id, done, text) { const row = $(id); row.classList.toggle('ok', done); if (row.children[1].textContent !== text) row.children[1].textContent = text; }
+let liveSignature = null;   // set by the swap step: a warning while a signature of mine can still be used
 async function swapStep(link, level, party, mySide) {
   if (!config.swap) return;
-  const d = deal, chainName = config.chainId === 196n ? 'X Layer' : 'the test chain';
+  const d = deal, chainName = config.chainId === 196n ? 'X Layer' : 'the test chain', chainHex = '0x' + config.chainId.toString(16);
   const mine = mySide === 'seller' ? { token: d.tokens.sell, units: d.terms.sellAmount } : { token: d.tokens.pay, units: d.terms.prices[level] };
   const theirs = mySide === 'seller' ? { token: d.tokens.pay, units: d.terms.prices[level] } : { token: d.tokens.sell, units: d.terms.sellAmount };
-  const state = { salt: null, deadline: null, me: null, them: null, mySig: null, theirSig: null, badSig: false, sent: false, done: false,
-    myBalance: null, myAllowance: null, theirBalance: null, theirAllowance: null, watching: false };
-  const now = () => Math.floor(Date.now() / 1000);
+  const state = { salt: null, deadline: null, saltRefused: false, me: null, them: null, mySig: null, theirSig: null, badSig: false, sentAt: 0, done: false, cancelled: false,
+    myBalance: null, myAllowance: null, theirBalance: null, theirAllowance: null, watching: false, offset: 0 };
+  // Time is the chain's, not this computer's, so a wrong clock on either side cannot break the time limit.
+  // (A local test chain only moves its clock when a transaction arrives, so there it is used only if ahead.)
+  const now = () => Math.floor(Date.now() / 1000) + state.offset;
+  const clock = async () => { const head = await chainRead(config, 'eth_getBlockByNumber', ['latest', false]), gap = Number(BigInt(head.timestamp)) - Math.floor(Date.now() / 1000);
+    state.offset = config.chainId === 196n || gap > 0 ? gap : 0; };
+  const until = () => new Date((state.deadline - state.offset) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const expired = () => !!state.deadline && !state.done && now() > state.deadline;
+  const live = () => !!state.mySig && !state.done && !state.cancelled && !expired();
+  liveSignature = () => live() ? `You have signed this trade. Until ${until()} the other person can still complete it without you. Cancel it first, or wait until then.` : null;
   const listed = () => { const list = wallets(window), box = $('swap-wallet'), keep = box.value || rememberedWallet();
     box.replaceChildren(...list.map(w => { const option = make('option', '', w.name); option.value = w.id; return option; }));
     if (list.some(w => w.id === keep)) box.value = keep; $('swap-wallet-row').hidden = list.length < 2 || !!state.me; return list; };
   const wallet = () => { listed(); const w = walletById($('swap-wallet').value, window); if (!w) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask to trade.'); return w.provider; };
   const trade = () => makeTrade({ terms: d.terms, level, seller: mySide === 'seller' ? state.me : state.them, buyer: mySide === 'seller' ? state.them : state.me, deadline: state.deadline, salt: state.salt });
   const typed = () => tradeTypedData({ chainId: config.chainId, contract: config.swap, trade: trade() });
-  const enough = (balance, allowance, units) => balance !== null && allowance !== null && balance >= BigInt(units) && allowance >= BigInt(units);
+  const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  const fact = (k, v, small) => { const row = make('div'), dd = make('dd', '', v); if (small) dd.append(make('small', '', small)); row.append(make('dt', '', k), dd); return row; };
+  $('swap-facts').replaceChildren(fact('You give', amount(mine.units, mine.token), mine.token.address), fact('You receive', amount(theirs.units, theirs.token), theirs.token.address), fact('With', 'Their wallet, once they connect'));
+  $('swap-facts').lastChild.querySelector('dd').id = 'swap-with';
   const paint = () => {
-    const both = !!(state.me && state.them && state.salt), ready = !!(state.mySig && state.theirSig);
+    const both = !!(state.me && state.them && state.salt), ready = !!(state.mySig && state.theirSig), over = state.done || state.cancelled || expired() || state.saltRefused;
     const iAllow = state.myAllowance !== null && state.myAllowance >= BigInt(mine.units), theyAllow = state.theirAllowance !== null && state.theirAllowance >= BigInt(theirs.units);
+    const onItsWay = !!state.sentAt && Date.now() - state.sentAt < 90000;
+    if (state.them) put('swap-with', state.them);
     setRow('swap-me', !!state.me, state.me ? `${short(state.me)} connected` : 'Not yet');
-    setRow('swap-them', !!state.them, state.them ? `${short(state.them)} connected` : 'Not yet');
-    setRow('swap-my-allow', iAllow, !state.me ? 'Not yet' : state.myBalance !== null && state.myBalance < BigInt(mine.units) ? `Your wallet holds only ${amount(state.myBalance.toString(), mine.token)}` : iAllow ? 'Allowed' : 'Not yet');
+    setRow('swap-them', !!state.theirSig, !state.them ? 'Not yet' : state.theirSig ? `${short(state.them)}, proven by their signature` : `${short(state.them)}, named by them`);
+    setRow('swap-my-allow', iAllow, !state.me ? 'Not yet' : state.myBalance !== null && state.myBalance < BigInt(mine.units) ? `Your wallet holds only ${amount(state.myBalance.toString(), mine.token)}` : iAllow ? (state.myAllowance > BigInt(mine.units) ? 'Allowed (more than this trade needs)' : 'Allowed') : 'Not yet');
     setRow('swap-their-allow', theyAllow, !state.them ? 'Not yet' : state.theirBalance !== null && state.theirBalance < BigInt(theirs.units) ? `Their wallet holds only ${amount(state.theirBalance.toString(), theirs.token)}` : theyAllow ? 'Allowed' : 'Not yet');
     setRow('swap-my-sig', !!state.mySig, state.mySig ? 'Signed' : 'Not yet');
     setRow('swap-their-sig', !!state.theirSig, state.theirSig ? 'Signed, checked' : 'Not yet');
-    setRow('swap-done', state.done, state.done ? 'Done' : state.sent ? 'Sent, waiting' : 'Not yet');
+    setRow('swap-done', state.done, state.done ? 'Done' : state.cancelled ? 'Cancelled' : onItsWay ? 'Sent, waiting' : 'Not yet');
     put('swap-my-allow-label', `You allow the swap to take ${amount(mine.units, mine.token)}`); put('swap-their-allow-label', `They allow the swap to take ${amount(theirs.units, theirs.token)}`);
-    const next = state.done ? '' : !state.me ? 'connect' : !both ? 'wait' : !iAllow ? 'allow' : !state.mySig ? 'sign' : !ready ? 'wait-sig' : !theyAllow ? 'wait-allow' : 'swap';
+    const next = over ? '' : !state.me ? 'connect' : !both ? 'wait' : !iAllow ? 'allow' : !state.mySig ? 'sign' : !ready ? 'wait-sig' : !theyAllow ? 'wait-allow' : onItsWay ? 'wait-chain' : 'swap';
     const go = $('swap-go'); go.hidden = !next; go.dataset.next = next; go.disabled = next.startsWith('wait');
-    go.textContent = { connect: 'Connect my wallet', wait: 'Waiting for their wallet', allow: `Allow ${amount(mine.units, mine.token)}`, sign: 'Sign the trade', 'wait-sig': 'Waiting for their signature', 'wait-allow': 'Waiting for them to allow their side', swap: 'Swap now' }[next] ?? '';
-    const left = link.closed && !ready ? ' The other person has left this page.' : '';
-    $('swap-note').textContent = state.done ? `Swapped on ${chainName}. You gave ${amount(mine.units, mine.token)} and received ${amount(theirs.units, theirs.token)}.`
+    put('swap-go', { connect: 'Connect my wallet', wait: 'Waiting for their wallet', allow: `Allow ${amount(mine.units, mine.token)}`, sign: 'Sign the trade', 'wait-sig': 'Waiting for their signature', 'wait-allow': 'Waiting for them to allow their side', 'wait-chain': 'Sent, waiting for the chain', swap: 'Swap now' }[next] ?? '');
+    $('swap-cancel').hidden = !live();
+    const left = link.closed && !ready && !over ? ' The other person has left this page.' : '';
+    put('swap-note', state.done ? `Swapped on ${chainName}. You gave ${amount(mine.units, mine.token)} and received ${amount(theirs.units, theirs.token)}.`
+      : state.cancelled ? 'This trade was cancelled. Nothing moved, and neither signature works any more.'
+      : expired() ? 'This trade ran out of time. Nothing moved, and the signatures no longer work. Start another trade.'
+      : state.saltRefused ? 'The other page proposed a time limit this page does not accept. Start another trade.'
       : state.badSig ? 'Their signature does not match this trade. Ask them to sign again.' + left
-      : next === 'allow' ? `This lets the swap contract move exactly ${amount(mine.units, mine.token)} from your wallet, and only as part of a trade you sign.`
-      : next === 'sign' ? `You are about to sign: give ${amount(mine.units, mine.token)}, receive ${amount(theirs.units, theirs.token)}, with ${short(state.them)}. The signature stops working ${new Date(state.deadline * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-      : next === 'swap' ? 'Everything is in place. Either of you can send the one transaction that moves both tokens.' + left : left.trim();
+      : next === 'allow' ? `This lets the swap contract move up to ${amount(mine.units, mine.token)} from your wallet, and only inside a trade you have signed.`
+      : next === 'sign' ? `You are about to sign the trade shown above. Once you sign, they can complete it without you until ${until()}, unless you cancel it.`
+      : next === 'wait-sig' || next === 'wait-allow' ? `You have signed. Until ${until()} they can complete this trade without you. You can cancel it below.` + left
+      : next === 'swap' ? 'Everything is in place. Either of you can send the one transaction that moves both tokens.' + left : left.trim());
   };
-  const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
   const big = async (to, data, fn) => BigInt(tokenResult(fn, await read(to, data)));
   const refresh = async () => {
-    if (state.me) { state.myBalance = await big(mine.token.address, tokenCall('balanceOf', [state.me]), 'balanceOf'); state.myAllowance = await big(mine.token.address, tokenCall('allowance', [state.me, config.swap]), 'allowance'); }
-    if (state.them) { state.theirBalance = await big(theirs.token.address, tokenCall('balanceOf', [state.them]), 'balanceOf'); state.theirAllowance = await big(theirs.token.address, tokenCall('allowance', [state.them, config.swap]), 'allowance'); }
-    if (state.me && state.them && state.salt && !state.done) {
-      const digest = hashTypedData(typedForHashing(typed()));
-      const s = Number(decodeFunctionResult({ abi: swapAbi, functionName: 'state', data: await read(config.swap, encodeFunctionData({ abi: swapAbi, functionName: 'state', args: [digest] })) }));
-      if (s === 1) state.done = true;
-    }
-    paint();
+    try {
+      await clock();
+      if (state.me) { state.myBalance = await big(mine.token.address, tokenCall('balanceOf', [state.me]), 'balanceOf'); state.myAllowance = await big(mine.token.address, tokenCall('allowance', [state.me, config.swap]), 'allowance'); }
+      if (state.them) { state.theirBalance = await big(theirs.token.address, tokenCall('balanceOf', [state.them]), 'balanceOf'); state.theirAllowance = await big(theirs.token.address, tokenCall('allowance', [state.them, config.swap]), 'allowance'); }
+      if (state.me && state.them && state.salt && !state.done && !state.cancelled) {
+        const digest = hashTypedData(typedForHashing(typed()));
+        const s = Number(decodeFunctionResult({ abi: swapAbi, functionName: 'state', data: await read(config.swap, encodeFunctionData({ abi: swapAbi, functionName: 'state', args: [digest] })) }));
+        if (s === 1) state.done = true; else if (s === 2) state.cancelled = true;
+      }
+    } finally { paint(); }
   };
-  const watch = async () => { if (state.watching) return; state.watching = true; while (!state.done && peer === link) { await refresh().catch(() => {}); await pause(3000); } state.watching = false; };
-  link.onClose = paint;
-  link.onNote = () => { (async () => {
-    while (link.notes.length) {
-      const n = link.notes.shift();
-      if (n.t === 'salt' && party === 1 && !state.salt && /^0x[0-9a-f]{64}$/.test(n.salt) && Number.isSafeInteger(n.deadline) && n.deadline > now() + 300 && n.deadline < now() + 7200) { state.salt = n.salt; state.deadline = n.deadline; }
-      else if (n.t === 'address' && !state.them && isAddress(n.address)) state.them = n.address;
-      else if (n.t === 'sig' && !state.theirSig && state.me && state.them && state.salt && typeof n.signature === 'string' && /^0x[0-9a-fA-F]{130}$/.test(n.signature)) {
-        if (await signedBy(typed(), state.them, n.signature)) { state.theirSig = n.signature; state.badSig = false; } else state.badSig = true;
-      } else if (n.t === 'sent') state.sent = true;
-    }
-    paint(); if (state.me || state.them) watch();
-  })().catch(() => {}); };
-  if (party === 0) { state.salt = hex32(); state.deadline = now() + 1800; link.tell({ t: 'salt', salt: state.salt, deadline: state.deadline }); }
-  const send = async (w, tx, done, waitingFor) => { await w.request({ method: 'eth_sendTransaction', params: [tx] }); say(waitingFor);
-    for (let i = 0; i < 40; i++) { await pause(1500); await refresh().catch(() => {}); if (done()) return; } throw new Error('The transaction has not confirmed yet. Wait a moment and press the button again.'); };
+  const watch = async () => { if (state.watching) return; state.watching = true; while (!state.done && !state.cancelled && peer === link) { await refresh().catch(() => {}); await pause(3000); } state.watching = false; };
+  let reading = false;
+  const readNotes = () => { if (reading) return; reading = true; (async () => {
+    try {
+      while (link.notes.length) {
+        const n = link.notes.shift(); if (!n || typeof n !== 'object') continue;
+        if (n.t === 'salt' && party === 1 && !state.salt && !state.saltRefused) {
+          if (typeof n.salt === 'string' && /^0x[0-9a-f]{64}$/.test(n.salt) && Number.isSafeInteger(n.deadline) && n.deadline > now() + 120 && n.deadline < now() + 3600) { state.salt = n.salt; state.deadline = n.deadline; } else state.saltRefused = true;
+        } else if (n.t === 'address' && !state.them && isAddress(n.address)) state.them = n.address;
+        else if (n.t === 'sig' && !state.theirSig && state.me && state.them && state.salt && typeof n.signature === 'string' && /^0x[0-9a-fA-F]{130}$/.test(n.signature)) {
+          if (await signedBy(typed(), state.them, n.signature)) { state.theirSig = n.signature; state.badSig = false; } else state.badSig = true;
+        } else if (n.t === 'sent' && state.mySig && state.theirSig) state.sentAt = Date.now();
+      }
+    } catch { /* a malformed note is ignored */ } finally { reading = false; paint(); if (state.me || state.them) watch(); }
+  })(); };
+  // Sends one transaction and waits for the chain. Returns false if it is still not confirmed after a minute.
+  const send = async (w, tx, done, onSent) => { await w.request({ method: 'eth_sendTransaction', params: [{ ...tx, chainId: chainHex }] }); onSent?.(); say('Sent. Waiting for it to confirm.');
+    for (let i = 0; i < 40; i++) { await pause(1500); await refresh().catch(() => {}); if (done()) return true; }
+    say('Not confirmed yet. This page keeps checking. Wait before pressing anything again.'); return false; };
+  const sameAccount = async w => { await ensureChain(w, config, chainName); const [account] = await w.request({ method: 'eth_accounts' });
+    if (account?.toLowerCase() !== state.me.toLowerCase()) throw new Error(`Your wallet is now on another account. Switch back to ${short(state.me)}.`); };
   $('swap-go').onclick = () => guarded(async () => {
     const next = $('swap-go').dataset.next, w = wallet();
     if (next === 'connect') {
@@ -183,18 +214,20 @@ async function swapStep(link, level, party, mySide) {
       state.me = accounts[0]; rememberWallet($('swap-wallet').value); link.tell({ t: 'address', address: state.me }); say('Wallet connected. Nothing has been approved or signed.'); await refresh(); watch(); return;
     }
     if (state.me.toLowerCase() === state.them.toLowerCase()) throw new Error('The two of you must use different wallets.');
-    await ensureChain(w, config, chainName);
+    await sameAccount(w); await refresh();
+    if (expired()) throw new Error('This trade ran out of time. Start another trade.');
     if (next === 'allow') {
-      await refresh();
       if (state.myBalance < BigInt(mine.units)) throw new Error(`Your wallet holds ${amount(state.myBalance.toString(), mine.token)}, less than the ${amount(mine.units, mine.token)} this trade needs.`);
+      if (state.myAllowance >= BigInt(mine.units)) return;
       // some tokens refuse to change a non-zero allowance directly, so clear it first
       const clear = state.myAllowance > 0n, target = clear ? 0n : BigInt(mine.units);
       say(clear ? 'Confirm in your wallet: this first clears an older allowance.' : 'Confirm in your wallet. This allows the swap, it does not move anything yet.');
-      await send(w, { from: state.me, to: mine.token.address, data: tokenCall('approve', [config.swap, target]) }, () => clear ? state.myAllowance === 0n : state.myAllowance >= BigInt(mine.units), 'Sent. Waiting for it to confirm.');
-      say(clear ? 'Cleared. Press the button again to allow the exact amount.' : 'Allowed.'); return;
+      if (await send(w, { from: state.me, to: mine.token.address, data: tokenCall('approve', [config.swap, target]) }, () => clear ? state.myAllowance === 0n : state.myAllowance >= BigInt(mine.units)))
+        say(clear ? 'Cleared. Press the button again to allow the amount.' : 'Allowed.');
+      return;
     }
     if (next === 'sign') {
-      if (now() > state.deadline - 120) throw new Error('Too much time has passed to sign this trade. Start again.');
+      if (now() > state.deadline - 90) throw new Error('Too little time is left to sign this trade. Start another trade.');
       const message = typed();
       say('Check the request in your wallet. It names both tokens, both amounts and both wallets.');
       const signature = await w.request({ method: 'eth_signTypedData_v4', params: [state.me, JSON.stringify(message)] });
@@ -202,15 +235,23 @@ async function swapStep(link, level, party, mySide) {
       state.mySig = signature; link.tell({ t: 'sig', signature }); say('Signed.'); paint(); return;
     }
     if (next === 'swap') {
-      await refresh(); if (state.done) return;
+      if (state.done) return;
       const t = trade(), [sellerSig, buyerSig] = mySide === 'seller' ? [state.mySig, state.theirSig] : [state.theirSig, state.mySig];
       const tx = { from: state.me, to: config.swap, data: executeCall(t, sellerSig, buyerSig) };
-      try { await read(config.swap, tx.data); } catch (error) { if (error.network) throw error; await refresh(); if (state.done) return; throw new Error('The chain would refuse this swap right now. Check that both sides still hold and allow their tokens, and that the signatures have not expired.'); }
-      say('Confirm the swap in your wallet. It moves both tokens in one transaction.'); state.sent = true; link.tell({ t: 'sent' });
-      await send(w, tx, () => state.done, `Sent. Waiting for ${chainName} to confirm.`); say('Swapped.');
+      try { await read(config.swap, tx.data); } catch (error) { if (error.network) throw error; await refresh(); if (state.done) return; throw new Error('The chain would refuse this swap right now. Check that both sides still hold and allow their tokens, and that the trade has not run out of time.'); }
+      say('Confirm the swap in your wallet. It moves both tokens in one transaction.');
+      if (await send(w, tx, () => state.done, () => { state.sentAt = Date.now(); link.tell({ t: 'sent' }); paint(); })) say('Swapped.');
     }
   });
-  $('swap').hidden = false; listed(); link.onNote(); paint();
+  $('swap-cancel').onclick = () => guarded(async () => {
+    if (!live()) return; const w = wallet(); await sameAccount(w);
+    say('Confirm in your wallet. Cancelling makes both signatures on this trade useless.');
+    if (await send(w, { from: state.me, to: config.swap, data: cancelCall(trade()) }, () => state.cancelled || state.done)) say(state.done ? 'Too late to cancel: the swap had already gone through.' : 'Cancelled.');
+  });
+  $('swap').hidden = false; listed(); paint();
+  await clock().catch(() => {});
+  if (party === 0) { state.salt = hex32(); state.deadline = now() + 600; link.tell({ t: 'salt', salt: state.salt, deadline: state.deadline }); }
+  link.onClose = paint; link.onNote = readNotes; readNotes();
 }
 
 // ---- page -------------------------------------------------------------------------------------------
@@ -220,13 +261,18 @@ async function fixTerms(raw) {
   return { terms, tokens: { sell, pay } };
 }
 function summary(prefix, d, mySide) {
-  $(prefix + '-sum').replaceChildren(...[[mySide === 'seller' ? 'You sell' : 'You buy', amount(d.terms.sellAmount, d.tokens.sell)], [mySide === 'seller' ? 'You are paid in' : 'You pay in', d.tokens.pay.symbol],
-    ['Tokens, read from the chain', `${d.tokens.sell.symbol} ${short(d.tokens.sell.address)} · ${d.tokens.pay.symbol} ${short(d.tokens.pay.address)}`]].map(([k, v]) => { const row = make('div'); row.append(make('dt', '', k), make('dd', '', v)); return row; }));
+  const listing = t => t.known ? 'On this site\u2019s short list of known tokens' : 'Not on this site\u2019s list of known tokens';
+  $(prefix + '-sum').replaceChildren(...[[mySide === 'seller' ? 'You sell' : 'You buy', amount(d.terms.sellAmount, d.tokens.sell)], [`${d.tokens.sell.symbol} contract`, d.tokens.sell.address, listing(d.tokens.sell)],
+    [mySide === 'seller' ? 'You are paid in' : 'You pay in', d.tokens.pay.symbol], [`${d.tokens.pay.symbol} contract`, d.tokens.pay.address, listing(d.tokens.pay)]]
+    .map(([k, v, small]) => { const row = make('div'), dd = make('dd', '', v); if (small) dd.append(make('small', '', small)); row.append(make('dt', '', k), dd); return row; }));
+  const unknown = [d.tokens.sell, d.tokens.pay].filter(t => !t.known), warn = $(prefix + '-warn');
+  warn.hidden = !unknown.length;
+  warn.textContent = unknown.length ? `Anyone can create a token and give it any name, including a well-known one. ${unknown.map(t => `${t.symbol} at ${t.address}`).join(' and ')} ${unknown.length > 1 ? 'are' : 'is'} not on this site’s short list. Compare the address with a source you trust before you trade.` : '';
 }
 async function start() {
   try { config = await loadSiteDeployment(location.href); } catch { config = null; }
   if (!config?.swap) { $('off').hidden = false; $('terms-form').hidden = true; stage('terms'); say('Trading is not switched on for this site.'); return; }
-  $('shortcuts').hidden = config.chainId !== 196n;
+  for (const row of document.querySelectorAll('.short')) row.hidden = config.chainId !== 196n;
   for (const button of document.querySelectorAll('[data-fill]')) button.onclick = () => { $(button.dataset.fill).value = TOKENS[button.dataset.token]; };
   $('next').onclick = () => guarded(async () => {
     say('Reading the two tokens from the chain.');
@@ -238,7 +284,7 @@ async function start() {
   $('go').onclick = () => guarded(hostRun);
   $('back').onclick = () => { say(''); stage('terms'); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('share-link').value); say('Link copied.'); } catch { $('share-link').select(); say('Select the link and copy it.'); } };
-  $('again').onclick = () => { peer?.close(); location.href = location.pathname; };
+  $('again').onclick = () => { const warning = liveSignature?.(); if (warning) { say(warning); return; } peer?.close(); location.href = location.pathname; };
   window.addEventListener('pagehide', () => peer?.close());
   if (location.hash) guarded(async () => {
     role = 1; stage('join'); say('Opening the invitation.');

@@ -9,6 +9,9 @@ export const swapAbi = [
       { name: 'seller', type: 'address' }, { name: 'buyer', type: 'address' }, { name: 'sellToken', type: 'address' }, { name: 'sellAmount', type: 'uint256' },
       { name: 'payToken', type: 'address' }, { name: 'payAmount', type: 'uint256' }, { name: 'deadline', type: 'uint64' }, { name: 'salt', type: 'bytes32' }] },
     { name: 'sellerSignature', type: 'bytes' }, { name: 'buyerSignature', type: 'bytes' }], outputs: [] },
+  { type: 'function', name: 'cancel', stateMutability: 'nonpayable', inputs: [{ name: 't', type: 'tuple', components: [
+      { name: 'seller', type: 'address' }, { name: 'buyer', type: 'address' }, { name: 'sellToken', type: 'address' }, { name: 'sellAmount', type: 'uint256' },
+      { name: 'payToken', type: 'address' }, { name: 'payAmount', type: 'uint256' }, { name: 'deadline', type: 'uint64' }, { name: 'salt', type: 'bytes32' }] }], outputs: [] },
   { type: 'function', name: 'state', stateMutability: 'view', inputs: [{ type: 'bytes32' }], outputs: [{ type: 'uint8' }] },
 ];
 export const tokenAbi = [
@@ -77,6 +80,10 @@ export async function signedBy(typed, signer, signature) {
 }
 const tuple = t => ({ seller: t.seller, buyer: t.buyer, sellToken: t.sellToken, sellAmount: BigInt(t.sellAmount), payToken: t.payToken, payAmount: BigInt(t.payAmount), deadline: BigInt(t.deadline), salt: t.salt });
 export const executeCall = (trade, sellerSignature, buyerSignature) => encodeFunctionData({ abi: swapAbi, functionName: 'execute', args: [tuple(trade), sellerSignature, buyerSignature] });
+export const cancelCall = trade => encodeFunctionData({ abi: swapAbi, functionName: 'cancel', args: [tuple(trade)] });
+// A token's name is whatever its own contract says, so only plain names are displayed at all:
+// letters, digits and currency signs, not starting with a digit, no spaces or invisible characters.
+export const plainSymbol = s => typeof s === 'string' && s.length <= 24 && /^[\p{L}\p{Sc}][\p{L}\p{N}\p{Sc}._+-]*$/u.test(s);
 export const tokenCall = (functionName, args = []) => encodeFunctionData({ abi: tokenAbi, functionName, args });
 export const tokenResult = (functionName, data) => decodeFunctionResult({ abi: tokenAbi, functionName, data });
 export { forViem as typedForHashing };

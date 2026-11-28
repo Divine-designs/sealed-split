@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 /// @title A permanent record that two people both signed the same private result.
 /// @notice Stores only a time against a fingerprint and the two signers. The terms, the answer and
@@ -40,11 +41,19 @@ contract DealRecord is EIP712 {
         bytes32 id = keccak256(abi.encode(receipt, first, second));
         if (_recordedAt[id] != 0) revert AlreadyRecorded();
         bytes32 signed = digest(receipt, first, second, deadline);
-        if (!SignatureChecker.isValidSignatureNow(first, signed, firstSignature)) revert SignatureRejected(first);
-        if (!SignatureChecker.isValidSignatureNow(second, signed, secondSignature)) revert SignatureRejected(second);
+        if (!_signed(first, signed, firstSignature)) revert SignatureRejected(first);
+        if (!_signed(second, signed, secondSignature)) revert SignatureRejected(second);
         // forge-lint: disable-next-line(unsafe-typecast)
         uint64 at = uint64(block.timestamp);
         _recordedAt[id] = at;
         emit Recorded(receipt, first, second, at);
+    }
+
+    // A person's own key always counts, including for an account that has been given code
+    // (EIP-7702). A contract wallet is asked through ERC-1271.
+    function _signed(address signer, bytes32 hash, bytes calldata signature) private view returns (bool) {
+        (address recovered, ECDSA.RecoverError problem, ) = ECDSA.tryRecover(hash, signature);
+        if (problem == ECDSA.RecoverError.NoError && recovered == signer) return true;
+        return signer.code.length != 0 && SignatureChecker.isValidERC1271SignatureNow(signer, hash, signature);
     }
 }

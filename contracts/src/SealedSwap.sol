@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -52,8 +53,8 @@ contract SealedSwap is EIP712, ReentrancyGuard {
         if (block.timestamp > t.deadline) revert Expired();
         bytes32 d = digest(t);
         if (state[d] != 0) revert NotOpen();
-        if (!SignatureChecker.isValidSignatureNow(t.seller, d, sellerSignature)) revert SignatureRejected(t.seller);
-        if (!SignatureChecker.isValidSignatureNow(t.buyer, d, buyerSignature)) revert SignatureRejected(t.buyer);
+        if (!_signed(t.seller, d, sellerSignature)) revert SignatureRejected(t.seller);
+        if (!_signed(t.buyer, d, buyerSignature)) revert SignatureRejected(t.buyer);
         state[d] = 1;
         _move(IERC20(t.sellToken), t.seller, t.buyer, t.sellAmount);
         _move(IERC20(t.payToken), t.buyer, t.seller, t.payAmount);
@@ -67,6 +68,14 @@ contract SealedSwap is EIP712, ReentrancyGuard {
         if (state[d] != 0) revert NotOpen();
         state[d] = 2;
         emit Cancelled(d, msg.sender);
+    }
+
+    // A person's own key always counts, including for an account that has been given code
+    // (EIP-7702). A contract wallet is asked through ERC-1271.
+    function _signed(address signer, bytes32 hash, bytes calldata signature) private view returns (bool) {
+        (address recovered, ECDSA.RecoverError problem, ) = ECDSA.tryRecover(hash, signature);
+        if (problem == ECDSA.RecoverError.NoError && recovered == signer) return true;
+        return signer.code.length != 0 && SignatureChecker.isValidERC1271SignatureNow(signer, hash, signature);
     }
 
     // The recipient must end up with exactly the signed amount.

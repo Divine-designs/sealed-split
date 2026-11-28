@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { hashTypedData } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { checkTerms, toUnits, fromUnits, drawInputs, readDraw, makeTrade, tradeTypedData, typedForHashing, signedBy, executeCall, LEVELS } from '../src/trade.mjs';
+import { checkTerms, toUnits, fromUnits, drawInputs, readDraw, makeTrade, tradeTypedData, typedForHashing, signedBy, executeCall, cancelCall, plainSymbol, LEVELS } from '../src/trade.mjs';
 import { toBristol, evaluateBristolPlain } from '../src/bristol.mjs';
 import { normalizeDeployment } from '../src/deployment.mjs';
 
@@ -57,6 +57,22 @@ test('both wallets sign one trade, bound to its people, tokens, amounts, deadlin
   assert.throws(() => makeTrade({ terms, level: 4, seller: seller.address, buyer: buyer.address, deadline: 1, salt }));
   assert.throws(() => makeTrade({ terms, level: 1, seller: seller.address, buyer: seller.address, deadline: 1, salt }));
   assert.match(executeCall(trade, signature, signature), /^0x[0-9a-f]+$/); assert.equal(LEVELS, 4);
+});
+
+test('the browser and the contract hash a trade to the same fingerprint', () => {
+  // The same fixed trade is hashed by the contract in contracts/test/SealedSwap.t.sol.
+  const trade = { seller: '0x1111111111111111111111111111111111111111', buyer: '0x2222222222222222222222222222222222222222', sellToken: WOKB, sellAmount: '10000000000000000', payToken: USDT, payAmount: '820000', deadline: 1800001800, salt: '0x' + 'abcd'.padStart(64, '0') };
+  assert.equal(hashTypedData(typedForHashing(tradeTypedData({ chainId: 196n, contract: '0x00000000000000000000000000000000005Ea1ed', trade }))), '0x2f24e35e340b2d9e920ee8140f2724ce25204adbaf19926211c3efd892ae397a');
+});
+
+test('only plain token names are displayed', () => {
+  for (const ok of ['USDT', 'USD₮0', 'WOKB', 'stETH', 'a.b-c_d+e']) assert.equal(plainSymbol(ok), true, ok);
+  for (const bad of ['', '000 USDT', '86 USDT', '1INCH', 'US DT', 'USDT\u200b', '\u202eTDSU', 'USDT\n', 'x'.repeat(25), 5, null, '<b>']) assert.equal(plainSymbol(bad), false, String(bad));
+});
+test('a cancel call names the same trade as the swap call', () => {
+  const trade = makeTrade({ terms, level: 1, seller: seller.address, buyer: buyer.address, deadline: 1800000600, salt: '0x' + '07'.repeat(32) });
+  assert.match(cancelCall(trade), /^0x[0-9a-f]{8}/); assert.equal(executeCall(trade, '0x' + '00'.repeat(65), '0x' + '00'.repeat(65)).slice(10, 10 + 64 * 8).length, 512);
+  assert.ok(executeCall(trade, '0x' + '00'.repeat(65), '0x' + '00'.repeat(65)).includes(cancelCall(trade).slice(10)));
 });
 
 test('a deployment may name the swap contract', () => {

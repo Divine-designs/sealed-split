@@ -102,6 +102,8 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
 
 body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[data-s="tick"]{display:block}
 .ticks{margin-top:26px;max-width:720px}
+.warn{margin-top:22px;max-width:720px;border:var(--rule);padding:14px 16px;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.facts dd small{display:block;font-size:14px;color:var(--graphite);overflow-wrap:anywhere}
 .ticks-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,30%);gap:16px;font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:var(--rule)}
 .choice{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(88px,30%);gap:16px;align-items:center;min-height:72px;padding:12px 0;border-bottom:1px solid var(--mist);cursor:pointer;position:relative}
 .choice input{position:absolute;opacity:0;width:1px;height:1px}
@@ -143,10 +145,10 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
         <h2>What is being sold?</h2>
         <label class="field" for="sell-amount"><span>Amount</span><input id="sell-amount" inputmode="decimal" autocomplete="off" placeholder="0.01"></label>
         <label class="field" for="sell-token"><span>Token being sold</span><small>Its contract address on this network.</small><input id="sell-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
-        <p class="short" id="shortcuts" hidden><button class="linkish" type="button" data-fill="sell-token" data-token="WOKB">Use WOKB</button><button class="linkish" type="button" data-fill="sell-token" data-token="USDT">Use USDT</button></p>
+        <p class="short" hidden><button class="linkish" type="button" data-fill="sell-token" data-token="WOKB">Use WOKB</button><button class="linkish" type="button" data-fill="sell-token" data-token="USDT">Use USD₮0</button></p>
         <h2>Paid in which token, at which four prices?</h2>
         <label class="field" for="pay-token"><span>Token it is paid in</span><input id="pay-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
-        <p class="short"><button class="linkish" type="button" data-fill="pay-token" data-token="USDT">Use USDT</button><button class="linkish" type="button" data-fill="pay-token" data-token="WOKB">Use WOKB</button></p>
+        <p class="short" hidden><button class="linkish" type="button" data-fill="pay-token" data-token="USDT">Use USD₮0</button><button class="linkish" type="button" data-fill="pay-token" data-token="WOKB">Use WOKB</button></p>
         <p class="fieldname">Four prices for the whole amount, lowest first</p>
         <div class="prices">
           <label class="field" for="price-0"><span>Price 1</span><input id="price-0" inputmode="decimal" autocomplete="off" placeholder="0.80"></label>
@@ -165,9 +167,10 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
       <h1>Tick every price you would accept.</h1>
       <p class="help">One of the four will be drawn. Your ticks cannot change which one, so on a single attempt the honest answer is your best answer.</p>
       <dl class="facts" id="a-sum"></dl>
+      <p class="warn" id="a-warn" hidden></p>
       <div class="ticks"><div class="ticks-h"><span>You would accept</span><span>Their answer</span></div><div id="ticks-a"></div></div>
       <div class="go"><button class="btn" id="go" type="button">Lock my ticks and create the link</button><button class="btn quiet" id="back" type="button">Back</button></div>
-      <p class="minor">Your ticks stay in this browser. The link carries the four prices, never your ticks.</p>
+      <p class="minor">Your ticks stay in this browser. The link carries the four prices, never your ticks. If the connection drops during the draw, count the attempt as used: the other person may have seen the result.</p>
     </section>
 
     <section class="stage" data-s="share">
@@ -188,9 +191,10 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
       <h1 id="j-title">Opening the invitation.</h1>
       <p class="help">The other person put four prices on the table and has locked their ticks. Tick every price you would accept. One will be drawn.</p>
       <dl class="facts" id="j-sum"></dl>
+      <p class="warn" id="j-warn" hidden></p>
       <div class="ticks"><div class="ticks-h"><span>You would accept</span><span>Their answer</span></div><div id="ticks-b"></div></div>
       <div class="go"><button class="btn" id="join-go" type="button" hidden>Lock my ticks and draw</button></div>
-      <p class="minor">Your ticks stay in this browser. Check the token addresses above: they are read from the chain, not from the other person.</p>
+      <p class="minor">Your ticks stay in this browser. The other person chose the two tokens. A token’s name comes from its own contract and proves nothing, so go by the addresses above.</p>
     </section>
 
     <section class="stage" data-s="run">
@@ -207,7 +211,8 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
       <ul class="checks" id="result-levels"></ul>
       <div id="swap" hidden>
         <h2>Swap the tokens</h2>
-        <p class="help">Each of you connects a wallet, allows the swap to take exactly your side, and signs the same trade. Then one transaction moves both tokens, or nothing moves.</p>
+        <p class="help">Each of you connects a wallet, allows the swap to take your side, and signs the same trade. Then one transaction moves both tokens, or nothing moves.</p>
+        <dl class="facts" id="swap-facts"></dl>
         <label class="field" id="swap-wallet-row" for="swap-wallet" hidden><span>Wallet</span><small>The wallets found in this browser.</small><select id="swap-wallet"></select></label>
         <ul class="checks">
           <li id="swap-me"><span>Your wallet</span><span class="m">Not yet</span></li>
@@ -218,11 +223,11 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
           <li id="swap-their-sig"><span>Their signature</span><span class="m">Not yet</span></li>
           <li id="swap-done"><span>Both tokens moved</span><span class="m">Not yet</span></li>
         </ul>
-        <div class="go"><button class="btn" id="swap-go" type="button">Connect my wallet</button></div>
+        <div class="go"><button class="btn" id="swap-go" type="button">Connect my wallet</button><button class="btn quiet" id="swap-cancel" type="button" hidden>Cancel this trade</button></div>
         <p class="minor" id="swap-note"></p>
       </div>
       <div class="go"><button class="btn quiet" id="again" type="button">Start another trade</button></div>
-      <p class="minor">Unaudited prototype. Use small amounts. The draw tells each of you something: a deal shows the other side accepted that price, and trying again reveals more. The swap contract has no owner and takes no fee; it moves only what both of you signed.</p>
+      <p class="minor">Unaudited prototype. Use small amounts. The draw tells each of you something: a deal shows the other side accepted that price, and trying again reveals more. Your two browsers connect directly, so each can see the other’s network address. The swap contract has no owner and takes no fee; it moves only what both of you signed.</p>
     </section>
   </main>
 </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Put Sealed Split on X Layer: the settlement circuit and the deal-check circuits on a TapeOut
-# processor, then the escrow, the settlement contract and the record contract.
+# processor, then the escrow, the settlement contract, the record contract and the swap contract.
 #
 # The same script is used for a rehearsal on a local fork and for the real chain. It never prints a
 # key. It stops before sending anything unless CONFIRM=yes, and it can be run again after a failure:
@@ -58,12 +58,16 @@ T="$(call "$PROC" "transistors()(address)")"; MP="$(num "$T" "mintPrice()(uint25
 CHECKS="$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d), sum(c['gates'] for c in d))" "$OUT/check-circuits.json")"; NCHECK="${CHECKS% *}"; GCHECK="${CHECKS#* }"
 [ "$WITH_CHECKS" = "1" ] || { NCHECK=0; GCHECK=0; }
 FEES=$(python3 -I -c "print((39+$GCHECK)*$MP + (1 + (1 if $NCHECK else 0))*$PF + (1+$NCHECK)*$TF)")
+GASNEED=40000000
+# On a later run, when every circuit is already taped out, only contracts are left: no TapeOut fees.
+LAST="CHECK_ID_$((NCHECK > 0 ? NCHECK - 1 : 0))"
+if [ -n "${SETTLE_ID:-}" ] && { [ "$NCHECK" = 0 ] || [ -n "${!LAST:-}" ]; }; then FEES=0; GASNEED=2500000; fi
 BAL="$(cast balance "$FROM" --rpc-url "$RPC")"; GP="$(cast gas-price --rpc-url "$RPC")"
 echo "  from $FROM | balance $(cast from-wei "$BAL") OKB | gas price $GP wei"
 echo "  processor $PROC | per transistor $(cast from-wei "$MP") | per mint call $(cast from-wei "$PF") | per tape-out $(cast from-wei "$TF")"
 echo "  circuits: settlement (39 gates)$([ "$NCHECK" = 0 ] || echo " and $NCHECK deal-check circuits ($GCHECK gates)")"
-echo "  TapeOut fees in total: $(cast from-wei "$FEES") OKB, plus gas"
-python3 -I -c "import sys; sys.exit(0 if $BAL >= $FEES + 40000000*$GP else 1)" || { echo "Balance is too low for the fees plus gas."; exit 1; }
+echo "  TapeOut fees still to pay: $(cast from-wei "$FEES") OKB, plus gas"
+python3 -I -c "import sys; sys.exit(0 if $BAL >= $FEES + $GASNEED*$GP else 1)" || { echo "Balance is too low for the fees plus gas."; exit 1; }
 [ "${CONFIRM:-}" = "yes" ] || { echo "Nothing sent. Run again with CONFIRM=yes to go ahead."; exit 0; }
 
 echo "== Settlement circuit"
@@ -92,9 +96,13 @@ echo "== Contracts"
 [ -n "${CONFIGURED:-}" ] || { send "allow USDT0" "$ESCROW" "setPaymentTokenAllowed(address,bool)" "$USDT" true
   send "platform fee 1%" "$ESCROW" "setPlatformFee(uint256,address)" 100 "$FROM"; send "judge fee 1%" "$ESCROW" "setEvaluatorFee(uint256)" 100; remember CONFIGURED 1; }
 [ -n "${ADAPTER:-}" ] || { send "settlement contract" --create "$(bytecode "$BUILD/ConsentSettlement.sol/ConsentSettlement.json")$(cast abi-encode "c(address,address,address)" "$ESCROW" "$FROM" "$FROM" | cut -c3-)"; remember ADAPTER "$(created)"; }
-[ -n "${RECORD:-}" ] || { send "record contract" --create "$(bytecode "$BUILD/DealRecord.sol/DealRecord.json")"; remember RECORD "$(created)"; }
+[ -n "${RECORD:-}" ] || { send "record contract" --create "$(bytecode "$BUILD/DealRecord.sol/DealRecord.json")"; remember RECORD "$(created)"; remember RECORD2 "$RECORD"; }
+# The record contract of 28 Nov refused a person's own signature when their account carries code
+# (EIP-7702, which some wallets now set up). RECORD2 is its replacement; the old one stays on chain, unused.
+[ -n "${RECORD2:-}" ] || { send "record contract, second version" --create "$(bytecode "$BUILD/DealRecord.sol/DealRecord.json")"; remember RECORD2 "$(created)"; }
+[ -n "${SWAP:-}" ] || { send "swap contract" --create "$(bytecode "$BUILD/SealedSwap.sol/SealedSwap.json")"; remember SWAP "$(created)"; }
 
 echo "== Result"
-printf '{"version":1,"chainId":"196","rpcUrl":"%s","escrow":"%s","adapter":"%s","processor":"%s","circuitId":"%s","record":"%s"}\n' "$PUBLIC_RPC" "$ESCROW" "$ADAPTER" "$PROC" "$SETTLE_ID" "$RECORD" > "$OUT/xlayer.json"
+printf '{"version":1,"chainId":"196","rpcUrl":"%s","escrow":"%s","adapter":"%s","processor":"%s","circuitId":"%s","record":"%s","swap":"%s"}\n' "$PUBLIC_RPC" "$ESCROW" "$ADAPTER" "$PROC" "$SETTLE_ID" "$RECORD2" "$SWAP" > "$OUT/xlayer.json"
 cat "$OUT/xlayer.json"
 echo "  spent: $(python3 -I -c "print(f'{($BAL - $(cast balance "$FROM" --rpc-url "$RPC"))/1e18:.8f}')") OKB | total gas $(awk '{g+=$(NF-1)} END{print g}' "$OUT/transactions.txt")"

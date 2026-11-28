@@ -40,6 +40,7 @@ browser that is not on chain.
 | Page | What two people do | Needs |
 |---|---|---|
 | **Check a deal** (`try.html`) | Check several terms at once: fee, deadline, upfront payment. Each types their own limits. Both learn whether everything fits. | Nothing. No wallet, no money. |
+| **Trade two tokens** (`trade.html`) | One person puts four prices on the table. Each privately ticks the prices they would accept. The settlement circuit draws one. If both ticked it, each allows the swap contract to take their side and signs the same trade, and one transaction moves both tokens or neither. | Nothing for the draw. A wallet and the two tokens for the swap. |
 | **Settle a disputed job** (`app.html`) | With payment already in escrow, each privately ticks the splits they would accept. One split is drawn. If both ticked it, both sign and the escrow pays. If not, the judge named on the job decides as before. | A wallet on X Layer and a funded job. |
 
 After a check, the two people can make the answer permanent: each signs it with a wallet and one fingerprint goes on
@@ -89,8 +90,12 @@ sees only public repositories that name the hackathon.
 
 | Check | Result |
 |---|---|
-| Automated tests (`npm test`) | 121 pass |
-| Contract tests (`forge test --offline` in `contracts/`) | 70 pass. The record contract accepts a record only with both signatures, bound to the fingerprint, the pair and their order, a deadline, the contract and the chain. A different pair recording the same fingerprint cannot block or replace the real pair. |
+| Automated tests (`npm test`) | 129 pass |
+| Contract tests (`forge test --offline` in `contracts/`) | 85 pass. The record contract accepts a record only with both signatures, bound to the fingerprint, the pair and their order, a deadline, the contract and the chain. A different pair recording the same fingerprint cannot block or replace the real pair. |
+| Token trade, two Chrome processes with test wallets on a local chain | A private draw, both approvals, both signatures, one transaction: the seller gave 0.5 and received the agreed price, the buyer the reverse, the contract held nothing. No wallet request before a price was agreed. A second trade was signed by both and then cancelled by one: nothing moved and "Swap now" disappeared on both pages. |
+| Swap contract with the real WOKB and USD₮0 on a fork of X Layer | 0.01 WOKB for 0.82 USD₮0 moved in one transaction (146,543 gas); the same trade a second time was refused |
+| Swap contract tests (14 of the 85) | Refuses one signature, changed terms, a replay, an expired or cancelled trade, a token that takes a fee, a token that tries to start a second trade from inside a transfer; accepts a person's own key on an account that carries code (EIP-7702) and a contract wallet through ERC-1271; its fingerprint of a trade equals the browser's |
+| Independent review of the token trade (28 November) | 12 findings, one that blocked mainnet (a worthless token with a familiar name could pass as the real one); see `artifacts/claude-trade-review-2026-11-28.md` |
 | Signing and recording a result, two Chrome processes with test wallets on a local chain | Both sign, one transaction stores the record, both hold the same record file, and the file checks out against the chain. Changing the answer, the terms, the salt or either wallet in the file makes the check fail. |
 | A second person who takes over two minutes to answer the link | The check still completes |
 | Independent review of everything added on 28 November | 15 findings, two of which would have been permanent on mainnet; see `artifacts/claude-independent-review-2026-11-28.md` for each finding and what was done |
@@ -178,13 +183,14 @@ and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the sett
 
 | Path | What |
 |---|---|
-| `browser/try.*`, `browser/app.*`, `browser/landing.*` | The three pages |
+| `browser/try.*`, `browser/trade.*`, `browser/app.*`, `browser/landing.*` | The four pages |
 | `browser/engine.mjs` | Runs one side of the private computation in a Web Worker |
 | `src/circuits.mjs` | Turns a list of terms into a TAP-02 NAND circuit |
 | `src/bristol.mjs` | Converts any NAND-only TapeOut circuit into the engine's format |
 | `src/session.mjs`, `src/settlement.mjs`, `src/job-client.mjs` | Wallet-signed sessions, payment approvals and escrow calls for the settlement app |
 | `contracts/` | `ConsentSettlement`, which pays only what both sides signed, tested against OKX's ERC-8183 escrow source; `DealRecord`, which stores a fingerprint both people signed |
 | `src/deal-record.mjs` | The fingerprint, the message each wallet signs, and the record file |
+| `src/trade.mjs`, `contracts/src/SealedSwap.sol` | The token trade: terms, the draw's inputs and result, the message each wallet signs; and the contract that moves both tokens or neither. No owner, no fee, never holds tokens. |
 | `server/` | The message service and the hosted site |
 | `test/` | The automated tests |
 | `design/` | The design brief and screenshots of every step |

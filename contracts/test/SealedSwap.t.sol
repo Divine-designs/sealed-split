@@ -8,6 +8,15 @@ contract Coin is ERC20 {
     constructor(string memory n) ERC20(n, n) {}
     function mint(address to, uint256 amount) external { _mint(to, amount); }
 }
+// A contract wallet that accepts signatures made by its owner's key (ERC-1271).
+contract OwnedWallet {
+    address immutable owner;
+    constructor(address owner_) { owner = owner_; }
+    function isValidSignature(bytes32 hash, bytes calldata signature) external view returns (bytes4) {
+        (bytes32 r, bytes32 s) = abi.decode(signature[:64], (bytes32, bytes32));
+        return ecrecover(hash, uint8(signature[64]), r, s) == owner ? bytes4(0x1626ba7e) : bytes4(0xffffffff);
+    }
+}
 // Takes 1% of every transfer.
 contract TaxedCoin is ERC20 {
     constructor() ERC20("TAX", "TAX") {}
@@ -34,6 +43,7 @@ contract SealedSwapTest is Test {
     uint256 constant KS = 0x5E11E4; uint256 constant KB = 0xB0B; uint256 constant KX = 0xBAD;
     address seller; address buyer; address stranger;
     uint64 constant NOW = 1_800_000_000;
+    bytes32 constant DIGEST = 0x2f24e35e340b2d9e920ee8140f2724ce25204adbaf19926211c3efd892ae397a;
     event Swapped(bytes32 indexed digest, address indexed seller, address indexed buyer, address sellToken, uint256 sellAmount, address payToken, uint256 payAmount);
 
     function setUp() public {
@@ -109,6 +119,7 @@ contract SealedSwapTest is Test {
         t = trade(); t.payToken = address(wokb); vm.expectRevert(SealedSwap.InvalidTrade.selector); swap.execute(t, e, e);
         t = trade(); t.seller = address(0); vm.expectRevert(SealedSwap.InvalidTrade.selector); swap.execute(t, e, e);
         t = trade(); t.sellToken = address(0); vm.expectRevert(SealedSwap.InvalidTrade.selector); swap.execute(t, e, e);
+        t = trade(); t.payToken = address(0); vm.expectRevert(SealedSwap.InvalidTrade.selector); swap.execute(t, e, e);
     }
     function test_a_token_that_takes_a_fee_on_transfer_is_refused() public {
         TaxedCoin tax = new TaxedCoin(); tax.mint(seller, 100 ether); vm.prank(seller); tax.approve(address(swap), type(uint256).max);
@@ -128,6 +139,33 @@ contract SealedSwapTest is Test {
         SealedSwap elsewhere = new SealedSwap(); SealedSwap.Trade memory t = trade(); bytes memory a = sig(KS, t); bytes memory b = sig(KB, t);
         vm.expectRevert(abi.encodeWithSelector(SealedSwap.SignatureRejected.selector, seller)); elsewhere.execute(t, a, b);
         vm.chainId(196); vm.expectRevert(abi.encodeWithSelector(SealedSwap.SignatureRejected.selector, seller)); swap.execute(t, a, b);
+    }
+    function test_an_account_that_has_been_given_code_still_signs_with_its_own_key() public {
+        // EIP-7702: an ordinary account can carry code. Its own key must keep working.
+        vm.etch(seller, hex"ef01000000000000000000000000000000000000000001");
+        SealedSwap.Trade memory t = trade(); bytes memory a = sig(KS, t); bytes memory b = sig(KB, t);
+        swap.execute(t, a, b); assertEq(usdt.balanceOf(seller), 82e6); assertEq(wokb.balanceOf(buyer), 1 ether);
+    }
+    function test_a_contract_wallet_signs_through_its_owner_and_nobody_else_can() public {
+        OwnedWallet w = new OwnedWallet(seller); wokb.mint(address(w), 1 ether); vm.prank(address(w)); wokb.approve(address(swap), type(uint256).max);
+        SealedSwap.Trade memory t = trade(); t.seller = address(w); bytes memory ok = sig(KS, t); bytes memory b = sig(KB, t); bytes memory forged = sig(KX, t);
+        vm.expectRevert(abi.encodeWithSelector(SealedSwap.SignatureRejected.selector, address(w))); swap.execute(t, forged, b);
+        swap.execute(t, ok, b); assertEq(usdt.balanceOf(address(w)), 82e6);
+    }
+    function test_an_old_signature_can_be_cancelled_before_a_second_attempt() public {
+        // Signed at 80, the other side stalls, a second draw gives 86. Without a cancel the first stays live.
+        SealedSwap.Trade memory first = trade(); first.payAmount = 80e6; bytes memory fa = sig(KS, first); bytes memory fb = sig(KB, first);
+        vm.prank(seller); swap.cancel(first);
+        vm.expectRevert(SealedSwap.NotOpen.selector); swap.execute(first, fa, fb);
+        SealedSwap.Trade memory second = trade(); second.payAmount = 86e6; second.salt = keccak256("second"); bytes memory sa = sig(KS, second); bytes memory sb = sig(KB, second);
+        swap.execute(second, sa, sb); assertEq(usdt.balanceOf(seller), 86e6);
+    }
+    function test_the_digest_is_the_one_the_browser_signs() public {
+        // The same fixed trade, contract address and chain are hashed in test/trade.test.mjs.
+        deployCodeTo("SealedSwap.sol:SealedSwap", address(0x00000000000000000000000000000000005Ea1ed)); vm.chainId(196);
+        SealedSwap.Trade memory t = SealedSwap.Trade(address(0x1111111111111111111111111111111111111111), address(0x2222222222222222222222222222222222222222),
+            address(0xe538905cf8410324e03A5A23C1c177a474D59b2b), 10000000000000000, address(0x779Ded0c9e1022225f8E0630b35a9b54bE713736), 820000, 1800001800, bytes32(uint256(0xabcd)));
+        assertEq(SealedSwap(address(0x00000000000000000000000000000000005Ea1ed)).digest(t), DIGEST);
     }
     function testFuzz_totals_are_conserved_and_only_the_two_people_are_touched(uint96 sellAmount, uint96 payAmount, bytes32 salt) public {
         sellAmount = uint96(bound(sellAmount, 1, 10 ether)); payAmount = uint96(bound(payAmount, 1, 1_000e6));

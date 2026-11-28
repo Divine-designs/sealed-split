@@ -11,13 +11,13 @@ export const short = a => a.slice(0, 6) + '…' + a.slice(-4);
 export const XLAYER = { chainId: '0xc4', chainName: 'X Layer Mainnet', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: [XLAYER_RPC], blockExplorerUrls: ['https://www.oklink.com/xlayer'] };
 
 // outputCheck: 'none' for a deal check, 'posted-price' for the settlement circuit (one price drawn).
-export function runOver(link, party, compiled, ownBits, outputCheck = 'none') {
+export function runOver(link, party, compiled, ownBits, outputCheck = 'none', dropped = 'The connection dropped before the check finished. Nothing was learned. Start again with a new link.') {
   let sent = 0, received = 0;
   const p = startParty({ party, compiled, ownBits, timeoutMs: 180000, outputCheck,
     send(name, data) { const frames = encodeFrames(name, data, sent); sent += frames.length; for (const frame of frames) link.dc.send(frame); } });
   link.onFrame = data => { try { const frame = decodeFrame(data, received++); p.receive(frame.channel, frame.data); } catch { p.cancel(); } };
   link.onClose = () => p.cancel();
-  return p.result.catch(() => { throw new Error('The connection dropped before the check finished. Nothing was learned. Start again with a new link.'); });
+  return p.result.catch(() => { throw new Error(dropped); });
 }
 export async function connection() {
   if (!globalThis.RTCPeerConnection) throw new Error('This browser cannot open a direct connection. Try a current Chrome, Edge, Brave, Firefox or Safari.');

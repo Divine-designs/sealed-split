@@ -84,6 +84,11 @@ contract DealRecordTest is Test {
         vm.expectRevert(abi.encodeWithSelector(DealRecord.SignatureRejected.selector, address(w))); rec.record(R, address(w), b, UNTIL, wrong, sb);
         rec.record(R, address(w), b, UNTIL, sw, sb); assertEq(rec.recordedAt(R, address(w), b), NOW);
     }
+    function test_an_account_that_has_been_given_code_still_signs_with_its_own_key() public {
+        vm.etch(a, hex"ef01000000000000000000000000000000000000000001");
+        bytes memory sa = sig(KA, R, a, b, UNTIL); bytes memory sb = sig(KB, R, a, b, UNTIL);
+        rec.record(R, a, b, UNTIL, sa, sb); assertEq(rec.recordedAt(R, a, b), NOW);
+    }
     function testFuzz_only_the_two_named_keys_can_complete_a_record(bytes32 receipt, uint256 ka, uint256 kb, uint256 kx) public {
         ka = bound(ka, 1, type(uint128).max); kb = bound(kb, 1, type(uint128).max); kx = bound(kx, 1, type(uint128).max);
         address pa = vm.addr(ka); address pb = vm.addr(kb); vm.assume(pa != pb && receipt != bytes32(0) && kx != ka && kx != kb);

@@ -27,33 +27,43 @@ const stageIs = (p, s, ms = 60000) => p.waitFor(`document.body.dataset.stage ===
 const text = (p, id) => p.ev(`document.getElementById('${id}').textContent`);
 const next = (p, want, ms = 40000) => p.waitFor(`document.getElementById('swap-go').dataset.next === '${want}' && document.body.getAttribute('aria-busy') !== 'true'`, ms).catch(async () => { throw new Error(`button never became "${want}"; it is "${await p.ev(`document.getElementById('swap-go').dataset.next`)}"; status: ${await st(p)}; note: ${await text(p, 'swap-note')}`); });
 const asked = async (p) => (await p.ev('window.__wallet.requests')).filter((m) => !/^eth_(chainId|accounts)$/.test(m));
-try {
-  const before = await snap(); let result, host, guest;
-  for (let attempt = 1; attempt <= 6; attempt++) {
+let first = true;
+async function toDeal() {
+  let result, host, guest;
+  for (let attempt = 1; attempt <= 8; attempt++) {
     host = await open(A, base + 'trade.html', SELLER);
-    if (attempt === 1) await shot(host, 'terms');
+    if (first) await shot(host, 'terms');
     await type(host, '#sell-amount', '0.5'); await type(host, '#sell-token', SELL); await type(host, '#pay-token', PAY);
     for (const [i, v] of ['0.10', '0.20', '0.30', '0.40'].entries()) await type(host, '#price-' + i, v);
     await click(host, '#next'); await stageIs(host, 'tick');
-    await host.ev(`[...document.querySelectorAll('#ticks-a label')].forEach((l, i) => { if ([1, 2, 3].includes(i)) l.click(); })`); if (attempt === 1) await shot(host, 'tick');
+    await host.ev(`[...document.querySelectorAll('#ticks-a label')].forEach((l, i) => { if ([1, 2, 3].includes(i)) l.click(); })`); if (first) await shot(host, 'tick');
     await click(host, '#go'); await stageIs(host, 'share'); const link = await host.ev(`document.getElementById('share-link').value`);
     guest = await open(B, link, BUYER); await guest.waitFor(`!document.getElementById('join-go').hidden`, 30000).catch(async () => { throw new Error('guest could not open the link: ' + await st(guest)); });
-    if (attempt === 1) { await shot(guest, 'join'); console.log('guest sees:', await text(guest, 'j-title'), '|', (await guest.ev(`document.getElementById('j-sum').innerText`)).replace(/\s+/g, ' ')); }
+    if (first) { await shot(guest, 'join'); console.log('guest sees:', await text(guest, 'j-title'), '|', (await guest.ev(`document.getElementById('j-sum').innerText`)).replace(/\s+/g, ' '));
+      const warn = await guest.ev(`document.getElementById('j-warn').hidden ? '' : document.getElementById('j-warn').textContent`); console.log('guest warning:', warn);
+      if (!warn.includes(SELL) || !warn.includes(PAY)) problems.push('unknown tokens are not flagged with their full addresses'); }
     await guest.ev(`[...document.querySelectorAll('#ticks-b label')].forEach((l, i) => { if ([0, 1, 2].includes(i)) l.click(); })`);
     await click(guest, '#join-go'); await Promise.all([stageIs(host, 'result', 200000), stageIs(guest, 'result', 200000)]);
     result = [await text(host, 'result-title'), await text(guest, 'result-title')];
-    console.log(`attempt ${attempt}:`, result[0], '| wallet asked so far:', JSON.stringify([await asked(host), await asked(guest)]));
+    console.log(`draw ${attempt}:`, result[0], '| wallet asked so far:', JSON.stringify([await asked(host), await asked(guest)]));
     if (result[0] !== result[1]) problems.push('the two pages show different results');
     if (/^You both accepted/.test(result[0])) break;
     if (!(await host.ev(`document.getElementById('swap').hidden`))) problems.push('swap offered after a no-deal');
-    if (attempt === 1) await shot(host, 'no-deal');
+    if (first) await shot(host, 'no-deal'); first = false;
   }
-  if (!/^You both accepted/.test(result[0])) throw new Error('six draws without a deal (1 in 64 chance); rerun');
+  first = false;
+  if (!/^You both accepted/.test(result[0])) throw new Error('eight draws without a deal; rerun');
   const price = Number(/accepted ([0-9.]+)/.exec(result[0])[1]); if (![0.2, 0.3].includes(price)) problems.push('agreed on a price only one side ticked: ' + price);
+  return { host, guest, price };
+}
+try {
+  // 1. a deal, then the swap
+  const before = await snap(); let { host, guest, price } = await toDeal();
   await shot(host, 'deal');
   for (const p of [host, guest]) { await next(p, 'connect'); await click(p, '#swap-go'); }
   for (const p of [host, guest]) { await next(p, 'allow'); }
   console.log('host note before allowing:', await text(host, 'swap-note'));
+  console.log('host is shown:', (await host.ev(`document.getElementById('swap-facts').innerText`)).replace(/\s+/g, ' '));
   for (const p of [host, guest]) { await click(p, '#swap-go'); await next(p, 'sign'); }
   console.log('host note before signing:', await text(host, 'swap-note')); await shot(host, 'before-sign');
   const mid = await snap(); if (mid.sellerSell !== before.sellerSell || mid.buyerPay !== before.buyerPay) problems.push('tokens moved before the swap');
@@ -67,6 +77,22 @@ try {
   console.log('balances moved:', JSON.stringify({ sellerGaveSell: +(before.sellerSell - after.sellerSell).toFixed(6), buyerGotSell: +(after.buyerSell - before.buyerSell).toFixed(6), buyerPaid: +(before.buyerPay - after.buyerPay).toFixed(6), sellerGotPaid: +(after.sellerPay - before.sellerPay).toFixed(6), swapContractHolds: after.swapHolds }));
   if (Math.abs(before.sellerSell - after.sellerSell - 0.5) > 1e-9 || Math.abs(after.buyerSell - before.buyerSell - 0.5) > 1e-9 || Math.abs(before.buyerPay - after.buyerPay - price) > 1e-9 || Math.abs(after.sellerPay - before.sellerPay - price) > 1e-9 || after.swapHolds !== 0) problems.push('balances are not what was agreed');
   console.log('wallet requests in all:', JSON.stringify([await asked(host), await asked(guest)]));
+  if (await host.ev(`!document.getElementById('swap-cancel').hidden`)) problems.push('cancel still offered after the swap');
+  for (const p of [host, guest]) problems.push(...p.logs.filter((l) => /EXCEPTION/.test(l)));
+
+  // 2. a deal, both sign, one of them cancels: nothing may move, and "Swap now" must not survive
+  ({ host, guest, price } = await toDeal());
+  for (const p of [host, guest]) { await next(p, 'connect'); await click(p, '#swap-go'); }
+  for (const p of [host, guest]) { await next(p, 'allow'); await click(p, '#swap-go'); await next(p, 'sign'); }
+  await click(host, '#swap-go'); await next(host, 'wait-sig');
+  console.log('host after signing:', await text(host, 'swap-note'));
+  await host.ev(`document.getElementById('again').click()`); await sleep(400);
+  if (await host.ev(`document.body.dataset.stage`) !== 'result' || !/still complete it/.test(await st(host))) problems.push('"Start another trade" abandoned a signature that is still usable: ' + await st(host));
+  await click(guest, '#swap-go'); await next(guest, 'swap'); await next(host, 'swap');
+  await click(host, '#swap-cancel');
+  for (const p of [host, guest]) await p.waitFor(`document.getElementById('swap-done').children[1].textContent === 'Cancelled' && document.getElementById('swap-go').hidden`, 60000).catch(async () => { throw new Error('cancel not shown: ' + await st(p) + ' | ' + await text(p, 'swap-note')); });
+  await shot(guest, 'cancelled'); console.log('after cancel:', await text(host, 'swap-note'), '||', await text(guest, 'swap-note'));
+  const end = await snap(); if (JSON.stringify(end) !== JSON.stringify(after)) problems.push('tokens moved in a cancelled trade');
   for (const p of [host, guest]) problems.push(...p.logs.filter((l) => /EXCEPTION/.test(l)));
 } catch (e) { problems.push('FAILED: ' + e.message); }
 console.log(problems.length ? 'PROBLEMS:\n - ' + problems.join('\n - ') : 'NO PROBLEMS'); A.close(); B.close();
