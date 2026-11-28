@@ -6,7 +6,8 @@ name or description uses those words. Private repositories and entries without t
 counts are a floor, not a census. Submissions themselves go to a private Google Form and cannot be read.
 
 ## Counts
-- 89 repositories with a README (2 are TapeOut's own: TapeKit, TapeTape).
+- 88 repositories listed below (2 are TapeOut's own: TapeKit, TapeTape). The README counts that follow were taken
+  before a handful of unrelated repositories were removed, so treat them as approximate.
 - 26 READMEs link a live site; 28 mention a video; 67 mention mainnet or chain 196.
 - READMEs that mention garbled circuits, multi-party computation, oblivious transfer, homomorphic encryption or
   zero-knowledge proofs: 1 (`mohammad-modares/veil-vote`), and only to say TapeOut does not have them.
