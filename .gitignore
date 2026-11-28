@@ -5,3 +5,7 @@ node_modules/
 __pycache__/
 .DS_Store
 *.log
+
+# deployment working files (the public result is deployments/xlayer.json)
+deployments/.xlayer-state
+deployments/check-circuits.json
