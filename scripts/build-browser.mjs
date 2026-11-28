@@ -63,6 +63,20 @@ await writeFile(new URL('artifacts/app-browser-build.json',root),JSON.stringify(
 },null,2)+'\n');
 console.log(`Built wallet application (${Buffer.byteLength(appHtml)} bytes).`);
 
+// "Try it" page: the private engine on example circuits. No wallet code and no synthetic RPC.
+const tryPage = await esbuild.build({
+  absWorkingDir: root.pathname, entryPoints: ['browser/try.mjs'], bundle: true, write: false,
+  format: 'iife', platform: 'browser', target: 'es2022', loader: { '.hex': 'text' }, legalComments: 'inline', metafile: true,
+});
+if(Object.keys(tryPage.metafile.inputs).some(path=>/browser\/(lab-chain|wallet|app|private-peer)\.mjs$/.test(path))) throw new Error('Wallet or lab code leaked into the try page');
+const tryTemplate = await readFile(new URL('browser/try.html',root),'utf8');
+const tryHtml = tryTemplate.replace('<!-- BUNDLE -->', `<script>${tryPage.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+await writeFile(new URL('build/browser/try.html',root),tryHtml);
+await writeFile(new URL('artifacts/try-browser-build.json',root),JSON.stringify({
+  status:'Try page compiled', htmlBytes:Buffer.byteLength(tryHtml), htmlSha256:createHash('sha256').update(tryHtml).digest('hex'), walletCodeBundled:false,
+},null,2)+'\n');
+console.log(`Built try page (${Buffer.byteLength(tryHtml)} bytes).`);
+
 // Public home page has its own small bundle, with no wallet or MPC dependency.
 const landing = await esbuild.build({
   absWorkingDir: root.pathname, entryPoints: ['browser/landing.mjs'], bundle: true, write: false,

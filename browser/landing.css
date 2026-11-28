@@ -88,6 +88,7 @@ table.learn td:last-child{font-weight:700}
 .plain{list-style:none;margin:0;padding:0}
 .plain li{padding:14px 0;border-bottom:1px solid var(--mist);max-width:58ch}
 .plain li:first-child{border-top:var(--rule)}
+.band .cta{margin-top:36px}
 .fact{margin:28px 0 0}
 .fact dt{font-size:14px;color:var(--graphite)}
 .fact dd{margin:2px 0 18px;font-weight:700;overflow-wrap:anywhere}

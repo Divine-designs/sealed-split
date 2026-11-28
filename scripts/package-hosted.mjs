@@ -6,12 +6,12 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const output=path.join(root,'build/hosted-release');
 const files=[
-  'build/browser/index.html','build/browser/app.html','build/browser/assets/mark.svg',
+  'build/browser/index.html','build/browser/app.html','build/browser/try.html','build/browser/assets/mark.svg',
   'server/site.mjs','server/http-service.mjs','server/mailbox.mjs','src/deployment.mjs',
   'scripts/serve-hosted.mjs',
 ];
 // Reject stale or mismatched browser artifacts before making a release candidate.
-for(const [file,report] of [['app.html','app-browser-build.json'],['index.html','landing-browser-build.json']]){
+for(const [file,report] of [['app.html','app-browser-build.json'],['index.html','landing-browser-build.json'],['try.html','try-browser-build.json']]){
   const bytes=await readFile(path.join(root,'build/browser',file));
   const metadata=JSON.parse(await readFile(path.join(root,'artifacts',report),'utf8'));
   if(createHash('sha256').update(bytes).digest('hex')!==metadata.htmlSha256)throw new Error('Browser build hash mismatch: '+file);

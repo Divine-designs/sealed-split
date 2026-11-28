@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light"><meta name="theme-color" content="#ffffff">
+<title>Sealed Split | Run a circuit on two secrets</title>
+<meta name="description" content="Two people each type something private. A public TapeOut circuit compares them. Each learns the answer and nothing else.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<style>
+:root{--ink:#000;--paper:#fff;--graphite:#5e5e5e;--mist:#dcdcdc;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--rule:2px solid var(--ink);--gutter:clamp(20px,4vw,56px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;border-bottom:var(--rule)}
+.top nav{display:flex;gap:28px;align-items:center;font-size:16px}
+.top nav a{text-decoration:none}
+.top nav a:not(.btn):hover{text-decoration:underline;text-underline-offset:4px}
+.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:34px;height:24px;flex:none}
+main{max-width:820px;padding:clamp(32px,5vw,64px) 0 220px}
+.stage{display:none}
+body[data-stage="pick"] .stage[data-s="pick"],body[data-stage="input"] .stage[data-s="input"],body[data-stage="share"] .stage[data-s="share"],
+body[data-stage="join"] .stage[data-s="join"],body[data-stage="run"] .stage[data-s="run"],body[data-stage="result"] .stage[data-s="result"]{display:block}
+.count{font-size:15px;color:var(--graphite)}
+h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:10px;max-width:19ch}
+h2{font-size:19px;font-weight:700;margin-top:44px}
+.help{margin-top:16px;max-width:56ch;color:var(--graphite)}
+.minor{margin-top:22px;font-size:15px;color:var(--graphite);max-width:60ch}
+.minor:empty{display:none}
+.go{margin-top:30px;display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;border-radius:0}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.btn.quiet{background:var(--paper);color:var(--ink)}
+.btn.quiet:hover{background:var(--ink);color:var(--paper)}
+body[aria-busy="true"] main button{cursor:progress;opacity:.5}
+.opt{display:grid;grid-template-columns:26px 1fr;gap:16px;align-items:start;padding:18px 0;border-top:1px solid var(--mist);cursor:pointer;max-width:680px;position:relative}
+.list{margin-top:16px}
+.list .opt:first-child{border-top:var(--rule)}
+.list .opt:last-child{border-bottom:var(--rule)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.dot{width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.opt input:checked + .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.opt input:focus-visible + .dot{outline:3px solid var(--ink);outline-offset:3px}
+.opt b{display:block;font-size:19px}
+.opt small{display:block;font-size:15px;color:var(--graphite);margin-top:2px}
+.field{display:block;margin-top:22px;max-width:520px}
+.field>span,.fieldname{display:block;font-size:15px;font-weight:700}
+.fieldname{margin-top:22px}
+.field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.field input{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.addr{font-family:var(--mono);font-size:.86em}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:10px}
+.side{border-top:var(--rule);margin-top:26px;padding-top:6px}
+.side .who{font-size:15px;color:var(--graphite);margin-top:10px}
+.side .opt{padding:12px 0}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 16px;margin-top:6px}
+.tick{display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0;font-size:16px;position:relative}
+.tick input{position:absolute;opacity:0;width:1px;height:1px}
+.box{flex:none;width:26px;height:26px;border:2px solid var(--ink);display:grid;place-items:center;background:var(--paper)}
+input:checked + .box{background:var(--ink)}
+input:checked + .box::after{content:"";width:12px;height:7px;border-left:3px solid var(--paper);border-bottom:3px solid var(--paper);transform:translateY(-2px) rotate(-45deg)}
+input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:3px}
+.share{max-width:680px}
+.share .rowx{display:flex;margin-top:8px}
+.share input{flex:1;min-width:0;height:52px;border:2px solid var(--ink);border-right:0;padding:0 14px;font-family:var(--mono);font-size:14px;border-radius:0;background:var(--paper)}
+.seal{display:block;background:var(--ink);height:30px;max-width:420px;margin-top:26px}
+.outcome{border:var(--rule);background:var(--ink);color:var(--paper);padding:26px;max-width:720px;margin-top:30px}
+.outcome strong{display:block;font-size:clamp(24px,3vw,34px);line-height:1.08;letter-spacing:-.03em}
+.outcome p{margin-top:12px;max-width:54ch;color:#cfcfcf}
+.facts{margin:26px 0 0;max-width:720px;border-top:var(--rule)}
+.facts div{display:grid;grid-template-columns:220px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--mist);font-size:16px}
+.facts dt{color:var(--graphite)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--rule)}
+#status{margin:0 auto;max-width:1180px;padding:14px var(--gutter);font-size:15px;font-weight:700;min-height:50px;display:flex;gap:12px;align-items:baseline}
+body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10px;background:var(--ink);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){body[aria-busy="true"] #status::before{animation:none}}
+@media (max-width:640px){.top nav a:not(.btn){display:none}.top .btn{min-height:44px;padding:0 16px}.sides{grid-template-columns:1fr}.go .btn{flex:1 1 100%}.share .rowx{flex-direction:column}.share input{border-right:2px solid var(--ink);border-bottom:0}.facts div{grid-template-columns:1fr;gap:2px}}
+</style></head><body data-stage="pick" aria-busy="false">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Sealed Split home">
+      <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8"/><rect x="12" y="14" width="22" height="8"/><rect x="12" y="1" width="10" height="22" fill="#fff" stroke="#000" stroke-width="2"/></svg>
+      Sealed Split
+    </a>
+    <nav aria-label="Main"><a href="./">How it works</a><a class="btn quiet" href="app.html">Settle a real job</a></nav>
+  </header>
+
+  <main>
+    <!-- choose a question -->
+    <section class="stage" data-s="pick">
+      <p class="count">No wallet. No money. About a minute.</p>
+      <h1>Run a circuit on two secrets.</h1>
+      <p class="help">Two people each type something private. A public TapeOut circuit compares them. Each of you learns the answer and nothing else.</p>
+      <h2>What do you want to find out?</h2>
+      <div class="list" id="examples"></div>
+      <div id="chain-fields" hidden>
+        <label class="field" for="processor"><span>Processor address on X Layer</span><input id="processor" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
+        <label class="field" for="circuit-id"><span>Circuit number</span><input id="circuit-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
+        <label class="field" for="split"><span>How many of its inputs belong to the first person</span><small>Leave empty to split them in half.</small><input id="split" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <h2>Who is the other person?</h2>
+      <div class="list">
+        <label class="opt"><input type="radio" name="mode" value="link" checked><span class="dot"></span><span><b>Someone else, by link</b><small>You answer here and send them a link. Their answer stays in their browser.</small></span></label>
+        <label class="opt"><input type="radio" name="mode" value="solo"><span class="dot"></span><span><b>Me, playing both sides</b><small>Quickest way to see it work. Both answers are typed in this browser.</small></span></label>
+      </div>
+      <div class="go"><button class="btn" id="next" type="button">Continue</button></div>
+    </section>
+
+    <!-- type an answer (first person, or both when playing alone) -->
+    <section class="stage" data-s="input">
+      <p class="count">Your answer</p>
+      <h1 id="q-title"></h1>
+      <p class="help" id="q-about"></p>
+      <div class="sides">
+        <div class="side"><p class="who" id="who-a"></p><div id="input-a"></div></div>
+        <div class="side" id="side-b" hidden><p class="who" id="who-b"></p><div id="input-b"></div></div>
+      </div>
+      <div class="go"><button class="btn" id="go" type="button">Lock my answer and create the link</button><button class="btn quiet" id="back" type="button">Back</button></div>
+      <p class="minor" id="input-note"></p>
+    </section>
+
+    <!-- send the link -->
+    <section class="stage" data-s="share">
+      <p class="count">Waiting for the other person</p>
+      <h1>Send this link.</h1>
+      <p class="help">Keep this page open. When they answer, your two browsers connect directly and run the circuit. Anyone who has the link can be the other person, so send it only to them.</p>
+      <div class="share">
+        <label class="field" for="share-link" style="max-width:none"><span>Link for the other person</span><small>It carries the question, not your answer. It works once and expires in 30 minutes.</small></label>
+        <div class="rowx"><input id="share-link" readonly><button class="btn" id="copy" type="button">Copy link</button></div>
+      </div>
+      <span class="seal" role="img" aria-label="Your answer is sealed"></span>
+      <p class="minor">Your answer is sealed in this browser.</p>
+    </section>
+
+    <!-- opened from a link -->
+    <section class="stage" data-s="join">
+      <p class="count">You were sent a private question</p>
+      <h1 id="j-title">Opening the invitation.</h1>
+      <p class="help" id="j-about"></p>
+      <div class="side" id="side-j"><p class="who" id="who-j"></p></div>
+      <div class="go"><button class="btn" id="join-go" type="button" hidden>Lock my answer and run</button></div>
+      <p class="minor">Your answer stays in this browser. The other person learns only the result.</p>
+    </section>
+
+    <section class="stage" data-s="run">
+      <p class="count">Working</p>
+      <h1>Running the circuit on both answers.</h1>
+      <p class="help">One browser scrambles the circuit, the other runs it without seeing what anything means. Only the answer is unscrambled. This usually takes a second or two.</p>
+      <span class="seal" role="img" aria-label="Sealed"></span>
+    </section>
+
+    <section class="stage" data-s="result">
+      <p class="count">The answer</p>
+      <h1>Done.</h1>
+      <div class="outcome"><strong id="result-title" role="status" aria-live="polite"></strong><p id="result-kept"></p></div>
+      <dl class="facts" id="result-facts"></dl>
+      <div class="go"><button class="btn" id="again" type="button">Ask something else</button><a class="btn quiet" href="app.html">Settle a real job</a></div>
+      <p class="minor">Unaudited prototype. The answer itself tells you something: a "yes" on a deal means their limit is on your side of yours. Asking again with a different number reveals more, so one question per pair of answers.</p>
+    </section>
+  </main>
+</div>
+<div class="dock"><p id="status" role="status" aria-live="polite"></p></div>
+<!-- BUNDLE -->
+</body></html>

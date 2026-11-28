@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <meta name="referrer" content="no-referrer">
-  <title>Sealed Split | Agree on a payout without showing your limit</title>
-  <meta name="description" content="When a job ends in a dispute, each side privately ticks the payment splits it would accept. One split is drawn. If both ticked it, the escrow pays it. Built with TapeOut on X Layer.">
+  <title>Sealed Split | TapeOut circuits can now keep secrets</title>
+  <meta name="description" content="Every input to a TapeOut circuit is public. Sealed Split lets two people run one together on inputs neither shows the other. Built on TapeOut for X Layer.">
   <meta property="og:title" content="Sealed Split">
-  <meta property="og:description" content="Agree on a payout without showing your limit.">
+  <meta property="og:description" content="TapeOut circuits can now keep secrets.">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <!-- STYLES -->
@@ -23,10 +23,10 @@
       Sealed Split
     </a>
     <nav aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#learn">What each side learns</a>
+      <a href="#uses">What you can ask</a>
+      <a href="#how">Settling a job</a>
       <a href="#questions">Questions</a>
-      <a class="btn" href="app.html">Open the app</a>
+      <a class="btn" href="try.html">Try it</a>
     </nav>
   </header>
 </div>
@@ -35,18 +35,18 @@
   <div class="wrap">
     <section class="hero" aria-labelledby="hero-title">
       <div>
-        <h1 id="hero-title">Agree on a payout without showing your limit.</h1>
-        <p class="lede">When a job ends in a dispute, each side privately ticks the splits it would accept. One split is drawn. If you both ticked it, the escrow pays it. If not, your ticks stay sealed and the dispute goes to the judge as before.</p>
+        <h1 id="hero-title">TapeOut circuits can now keep secrets.</h1>
+        <p class="lede">Every input to a circuit on TapeOut is public. Sealed Split lets two people run one together on inputs neither shows the other. You both learn the answer and nothing else.</p>
         <div class="cta">
-          <a class="btn" href="app.html">Start a settlement</a>
-          <a class="btn quiet" href="#how">See how it works</a>
+          <a class="btn" href="try.html">Try it in a minute</a>
+          <a class="btn quiet" href="app.html">Settle a real job</a>
         </div>
         <p class="state">Unaudited prototype for the X Layer TapeOut Accelerate hackathon. Use small amounts.</p>
       </div>
 
       <div class="demo" id="demo" aria-labelledby="demo-h">
-        <h2 id="demo-h">Try it. You are the buyer.</h2>
-        <p class="sub">Tick what you would accept, then draw. The provider has already answered. You cannot see how.</p>
+        <h2 id="demo-h">One use: settling a disputed job. You are the buyer.</h2>
+        <p class="sub">Tick the splits you would accept, then draw. The provider has already answered. You cannot see how.</p>
         <div class="sheet" id="demo-sheet">
           <div class="col-h">You would accept</div><div class="col-h">Provider would accept</div>
           <div class="cell"><label class="tick"><input type="checkbox" data-i="0" checked><span class="box"></span><span>Provider gets 25%</span></label></div>
@@ -67,14 +67,33 @@
           <strong id="demo-title">Nothing drawn yet.</strong>
           <span id="demo-copy">One split is picked at random. Your ticks cannot change which one.</span>
         </div>
-        <p class="fine">This demo runs in this page only. No wallet, no payment. In the real app the provider's ticks are never shown.</p>
+        <p class="fine">This box is an illustration. <a href="try.html">The try-it page</a> runs the real private engine, and the app does it with money in escrow.</p>
         <noscript><p class="fine">The demo needs JavaScript. In this example the provider accepts 50%, 75% and 100%.</p></noscript>
       </div>
     </section>
   </div>
 
+  <section class="band" id="uses"><div class="wrap">
+    <h2>What two people can find out, starting today.</h2>
+    <p class="intro">Each question is a small circuit of logic gates in TapeOut's format. Your two browsers run it together. Neither answer goes on chain or to us.</p>
+    <div class="twocol">
+      <ul class="plain">
+        <li><b>Is there room for a deal?</b> A buyer's highest price against a seller's lowest. You learn only whether they overlap.</li>
+        <li><b>Who has more?</b> Two numbers, such as two salaries or two offers. You learn who is higher, not by how much.</li>
+        <li><b>Do we both say yes?</b> If either of you says no, nobody learns what the other said.</li>
+      </ul>
+      <ul class="plain">
+        <li><b>Which split would we both accept?</b> The settlement app, with real money held in escrow.</li>
+        <li><b>Any pure-logic circuit already on X Layer.</b> Give the page a processor address and a circuit number. It reads the circuit from the chain and runs it on your two inputs.</li>
+        <li><b>Two people only.</b> Votes and auctions with many bidders are not supported.</li>
+      </ul>
+    </div>
+    <div class="cta"><a class="btn" href="try.html">Try one now</a></div>
+  </div></section>
+
   <section class="band" id="how"><div class="wrap">
-    <h2>Four steps, one link to share.</h2>
+    <h2>Settling a job: four steps, one link.</h2>
+    <p class="intro">When a job ends in a dispute, each side privately ticks the splits it would accept. One split is drawn. If you both ticked it, the escrow pays it. If not, your ticks stay sealed and the dispute goes to the judge as before.</p>
     <ol class="steps">
       <li><div class="n" aria-hidden="true">1</div><h3>Fund the job</h3><p>The buyer opens a job, the provider names the price, and the buyer puts that amount in escrow. Nobody can take it out alone.</p></li>
       <li><div class="n" aria-hidden="true">2</div><h3>Send one link</h3><p>The buyer puts four possible splits on the table and sends the provider a link. The provider's page checks who sent it before asking for anything.</p></li>
@@ -101,16 +120,18 @@
     <h2>The rule is public. Your answers are not.</h2>
     <div class="twocol">
       <div>
-        <p class="lead">The rule that compares your answers is a small circuit of 39 logic gates in the TapeOut format, the kind X Layer stores on chain where anyone can read it. Your two browsers run that circuit together, so neither answer is sent to us.</p>
+        <p class="lead">A TapeOut circuit is pure logic: public, permanent, and unable to call anything else. That is exactly what lets two browsers run it on scrambled inputs, a method called garbled circuits. One browser scrambles the circuit, the other runs it without seeing what anything means, and only the answer is unscrambled. An ordinary smart contract cannot be run this way.</p>
         <dl class="fact">
-          <dt>Circuit</dt><dd>39 gates, 12 inputs, 5 outputs</dd>
-          <dt>Network</dt><dd>X Layer</dd>
+          <dt>Settlement circuit</dt><dd>39 gates, 12 inputs, 5 outputs</dd>
+          <dt>Checked against X Layer</dt><dd>For circuit 1 on the OKspace processor, a private run returned the same nine output bits as the chain's own evaluation of the same input.</dd>
           <dt>Payment</dt><dd>Held in an escrow job. Paid only when both sides sign the same amounts.</dd>
         </dl>
       </div>
       <div>
         <h3>What it does not do</h3>
         <ul class="plain">
+          <li>It does not hide the answer. Learning "yes" or "no" tells each of you something about the other.</li>
+          <li>It does not handle circuits with memory, or more than two people.</li>
           <li>It does not guarantee a deal. One draw can miss a split you both wanted.</li>
           <li>It does not force payment. After a match, each of you still approves the payout.</li>
           <li>It does not hide the final amount. A settled payout is public on chain.</li>
@@ -123,7 +144,9 @@
   <section class="band" id="questions"><div class="wrap">
     <h2>Questions people ask first.</h2>
     <div class="faq">
-      <details><summary>Who is this for?</summary><p>Buyers and providers who disagree about how much of a job was delivered, and the escrow platforms that serve them. We have not yet tested demand with real customers.</p></details>
+      <details><summary>Who is this for?</summary><p>Anyone building on TapeOut whose circuit needs an input that must stay private: a price limit, an offer, a yes or no. The first complete use is for buyers and providers who disagree about how much of a job was delivered. We have not yet tested demand with real customers.</p></details>
+      <details><summary>Which circuits work?</summary><p>Circuits made only of NAND gates. Circuits with memory (latches) or references to other circuits are refused, and the page says why. Two people take part, and you choose which inputs belong to whom.</p></details>
+      <details><summary>What keeps the inputs private?</summary><p>Garbled circuits, run by an open-source engine inside your two browsers, over a direct encrypted connection. There is no privacy network or middleman. It is unaudited, and because we serve the page, it does not protect you from us serving a tampered one.</p></details>
       <details><summary>Is a deal guaranteed if our ticks overlap?</summary><p>No. One of the four splits is drawn. You get a deal only if you both ticked that one, even if you overlap on another. With fixed ticks, the chance is the number of splits you both ticked, divided by four.</p></details>
       <details><summary>What does the other person learn?</summary><p>On a deal, that you accepted that one split. On no deal, only that this draw failed. Trying again on the same job reveals a little more each time, so the app warns you before a second attempt. It cannot stop someone retrying from another browser.</p></details>
       <details><summary>Does a match move money automatically?</summary><p>No. After a match, each of you reviews the exact amounts and signs. Either of you can still say no. A settled payment is public on chain.</p></details>
@@ -133,10 +156,10 @@
   </div></section>
 
   <section class="end on-ink"><div class="wrap">
-    <h2>Settle it before someone else decides.</h2>
+    <h2>Run a circuit on two secrets.</h2>
     <div class="cta">
-      <a class="btn" href="app.html">Start a settlement</a>
-      <a class="btn quiet" href="#demo">Try the demo</a>
+      <a class="btn" href="try.html">Try it in a minute</a>
+      <a class="btn quiet" href="app.html">Settle a real job</a>
     </div>
     <small>Sealed Split is an unaudited prototype built for the X Layer TapeOut Accelerate hackathon. If you do not settle, the judge named when the job was opened decides.</small>
   </div></section>
