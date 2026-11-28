@@ -7,8 +7,33 @@ TapeOut circuit checks whether every term fits. Both learn the answer, not each 
 
 Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
-> **Status, 28 November 2026.** Everything below runs on a local test chain and on a fork of X Layer. Nothing is
-> deployed to X Layer mainnet yet and there is no public site yet. This section will carry the addresses when there are.
+> **Status, 28 November 2026.** The circuits and contracts are live on X Layer mainnet (addresses below). There is
+> no public site yet, and it has not yet been used with a real wallet extension.
+
+## On X Layer (chain 196)
+
+| What | Where |
+|---|---|
+| TapeOut processor | `0xb00f10bb4b2f32c561bf90e205e543d0a2395971` ("OKspace", an existing processor) |
+| Settlement circuit | circuit **7**: 39 gates, 12 inputs, 5 outputs |
+| Deal check, three numbers (freelance project, job offer) | circuit **8**: 789 gates, 120 inputs, 1 output |
+| Deal check, token trade | circuit **9**: 789 gates, 120 inputs, 1 output |
+| "Do we both want to go ahead?" | circuit **10**: 4 gates, 2 inputs, 1 output |
+| Escrow (OKX's ERC-8183 source, our instance) | `0xB2Db91F46db518BEE0a66489A72a5EdD81247a5c` |
+| Settlement contract | `0x4C77fcA933B1805CF4BAC90507caFa5fe5C2Cc34` |
+| Record contract | `0xF67151f227625C8d190cF4b50Cb06184EA635D36` |
+| Payment token allowed in the escrow | USD₮0 `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
+
+Deployed in blocks 77,129,356 to 77,129,436 by `0x17930A854237d72B95d313a2310bF28caAD37119`; every transaction hash is in
+`deployments/transactions.log`, and the file the site serves is `deployments/xlayer.json`. After deployment each circuit
+was read back from the chain and matched its file byte for byte, and X Layer's own `eval` of circuit 7 matched the
+specification on all 4,096 inputs (`node scripts/check-xlayer-circuit.mjs` repeats this, read-only).
+
+Things to know about this deployment: the deploying address owns the escrow (which is upgradeable by its owner),
+receives the 1% platform fee and the 1% judge's fee, and is the judge on jobs opened through the app. That is fine
+for a demonstration and would not be for real customers. The deal-check circuits on chain are the "only whether
+everything fits" versions; choosing "which terms fit" or writing your own terms builds a different circuit in the
+browser that is not on chain.
 
 ## What it does
 
@@ -69,7 +94,8 @@ sees only public repositories that name the hackathon.
 | Signing and recording a result, two Chrome processes with test wallets on a local chain | Both sign, one transaction stores the record, both hold the same record file, and the file checks out against the chain. Changing the answer, the terms, the salt or either wallet in the file makes the check fail. |
 | A second person who takes over two minutes to answer the link | The check still completes |
 | Independent review of everything added on 28 November | 15 findings, two of which would have been permanent on mainnet; see `artifacts/claude-independent-review-2026-11-28.md` for each finding and what was done |
-| Deployment rehearsal on a fork of X Layer (block 77,118,864) | Four circuits taped out and read back identical to their files; five contracts deployed; 12,668,588 gas and 0.008141 OKB in TapeOut fees |
+| Deployment to X Layer mainnet | Rehearsed on a fork, then run once: four circuits taped out and read back identical to their files, the contracts deployed, 12,668,588 gas and 0.008141 OKB in TapeOut fees (0.0084 OKB in all). The app's own deployment check passes against mainnet. |
+| Settlement circuit on mainnet against its specification | X Layer's `eval` of circuit 7 agrees on all 4,096 inputs |
 | Each deal-check template against its plain rule | 4,000 sampled answer pairs each, chosen on and around every boundary |
 | Settlement circuit against its specification | All 4,096 inputs in the private engine. On 17 November, TapeOut's own `eval` on a fork of X Layer also matched on all 4,096; that comparison has not been rerun since. |
 | A circuit that already exists on X Layer mainnet (circuit 1 on processor `0xb00f…5971`, 140 gates) | The private run returned the same nine output bits as the chain's own `eval` for the same input. One circuit, one input. |
@@ -107,7 +133,7 @@ The settlement contract has not changed since 18 November; the record contract w
 - **Not a drop-in for the live OKX marketplace.** It works with escrow jobs set up to use our settlement contract from
   the start.
 - **Unaudited.** We serve the page, so nothing here protects you from us serving a tampered one.
-- **Not yet tried** with a real wallet extension, between two different networks, or on X Layer mainnet. The direct
+- **Not yet tried** with a real wallet extension or between two different networks. No job has been run on mainnet yet. The direct
   connection uses a public STUN server and no relay, so some networks will block it.
 - **Demand is untested.** No customer has asked for this.
 
