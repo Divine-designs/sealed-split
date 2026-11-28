@@ -57,7 +57,8 @@ async function connectWith(choice) {
     const accounts = await choice.provider.request({ method: 'eth_requestAccounts' }), address = String(accounts?.[0] ?? '');
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('No account');
     walletButton.textContent = address.slice(0, 6) + '…' + address.slice(-4); walletButton.title = `${choice.name}: ${address}`;
-    note(`Connected with ${choice.name}. You need a wallet only to settle a job whose payment is in escrow, or to sign a result.`, ['app.html', 'Open the settlement app']);
+    try { localStorage.setItem('sealed-split-wallet', choice.rdns || 'browser'); } catch { /* storage unavailable */ }
+    note(`Connected with ${choice.name}. The settlement app will not ask you again.`, ['app.html', 'Settle a job']);
     dialogNote.textContent = ''; dialog.close();
   } catch (error) {
     dialogNote.textContent = error?.code === 4001 ? 'You declined the connection. Nothing was shared.' : error?.code === -32002 ? `${choice.name} already has a request waiting. Open the wallet and answer it.`
@@ -74,3 +75,15 @@ function openWalletList() {
 $('wallet-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 walletButton.addEventListener('click', openWalletList);
+
+// If this person connected here before, show their address again without asking the wallet to
+// open anything: eth_accounts answers silently and returns nothing if the site is not authorised.
+setTimeout(async () => {
+  let id = ''; try { id = localStorage.getItem('sealed-split-wallet') ?? ''; } catch { /* storage unavailable */ }
+  const choice = id && installed().find(w => (w.rdns || 'browser') === id);
+  if (!choice) return;
+  try {
+    const address = String((await choice.provider.request({ method: 'eth_accounts' }))?.[0] ?? '');
+    if (/^0x[0-9a-fA-F]{40}$/.test(address)) { walletButton.textContent = address.slice(0, 6) + '…' + address.slice(-4); walletButton.title = `${choice.name}: ${address}`; }
+  } catch { /* stay disconnected */ }
+}, 350);

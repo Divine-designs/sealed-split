@@ -14,7 +14,7 @@ import { createWalletGateway } from './wallet.mjs';
 import { loadSiteDeployment } from './site-config.mjs';
 import { parseInviteLink, checkInviteService, openInviteChannel } from './invite-channel.mjs';
 import { prepareExpiredRecovery } from '../src/refund-recovery.mjs';
-import { watchWallets, wallets, walletById } from './wallet-pick.mjs';
+import { watchWallets, wallets, walletById, rememberWallet, rememberedWallet } from './wallet-pick.mjs';
 import netlistText from '../artifacts/claude-posted-price-4.tapnet.hex';
 const $=id=>document.getElementById(id), now=()=>BigInt(Math.floor(Date.now()/1000));
 const compiled=toBristol({nIn:12,nOut:5,netlist:hexToBytes(netlistText.trim())});
@@ -163,7 +163,19 @@ $('load-site').onclick=()=>action(async()=>{
   if(wallet?.active)throw new Error('Reload the page before switching deployments');
   status('Loading this site’s network configuration…');
   await activateDeployment(await loadSiteDeployment(pageUrl()));
-});
+}).then(restoreWallet);
+// Someone who already connected on this site is not asked again. This only proceeds when the wallet
+// they used before reports, without any prompt, that it is unlocked, still authorised for this site
+// and on the right network. Otherwise nothing happens and the Connect button waits for a click.
+async function restoreWallet() {
+  const id=rememberedWallet();if(!id||!config||wallet?.active)return;
+  listWallets();const choice=wallets(window).find(w=>w.id===id);if(!choice)return;
+  try {
+    const [accounts,chain]=await Promise.all([choice.provider.request({method:'eth_accounts'}),choice.provider.request({method:'eth_chainId'})]);
+    if(!accounts?.length||BigInt(chain)!==config.chainId)return;
+    $('wallet-choice').value=id;await $('connect').onclick();
+  } catch { /* stay disconnected */ }
+}
 $('load-deployment').onclick=()=>action(async()=>{
   const text=$('deployment').value;if(text.length>10000) throw new Error('Configuration is too large');
   await activateDeployment(normalizeDeployment(JSON.parse(text)));
@@ -175,7 +187,7 @@ $('connect').onclick=()=>action(async()=>{
   listWallets();const choice=walletById($('wallet-choice').value,window);
   if(!choice) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask, then reload this page.');
   wallet=createWalletGateway(choice.provider,config,invalidateWallet);
-  const addr=await wallet.connect();$('connection').textContent='Wallet: '+addr+'\nChain ID: '+config.chainId+'\nUsing: '+choice.name;
+  const addr=await wallet.connect();rememberWallet(choice.id);$('connection').textContent='Wallet: '+addr+'\nChain ID: '+config.chainId+'\nUsing: '+choice.name;
   $('connected').disabled=false;$('negotiation').hidden=true;$('budget-panel').hidden=true;$('fund-panel').hidden=true;
   status('Wallet connected. Load an existing job or open one as the buyer.');
   if(sharedInvite)await loadSharedInvitation();

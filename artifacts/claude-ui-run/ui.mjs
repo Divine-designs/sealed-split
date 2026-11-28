@@ -60,13 +60,19 @@ async function confirm(p, who) {
   await vclick(p, who, 'confirm-tx', 40000);
   const t = Date.now(); for (;;) { const s = await status(p); if (/Transaction confirmed|Settlement confirmed/i.test(s)) break; if (/reverted|declined|changed|could not/i.test(s)) throw new Error(`${who}: ${s}`); if (Date.now() - t > 60000) throw new Error(`${who}: no confirmation; ${s}`); await sleep(200); }
 }
+// Connect unless the page has already restored the wallet this browser used before.
+async function enter(p, who) {
+  const t = Date.now();
+  for (;;) { if (await p.ev(`!document.getElementById('connected').disabled`)) return 'restored'; if ((await p.ev(seen('connect'))) === 'ok' && !(await p.ev(`document.body.getAttribute('aria-busy') === 'true'`)) && Date.now() - t > 2500) break; if (Date.now() - t > 40000) throw new Error(who + ': neither connected nor able to connect: ' + await status(p)); await sleep(200); }
+  await p.ev(`document.getElementById('connect').click()`); await p.waitFor(`!document.getElementById('connected').disabled`, 20000).catch(async () => { throw new Error(who + ': connect failed: ' + await status(p)); }); return 'clicked';
+}
 let result = 'FAILED';
 let buyer = await open(A, url, BUYER), provider = await open(B, url, PROVIDER);
 try {
   // 1 connect: the network check runs by itself
-  await expectTitle(buyer, 'buyer', /^Connect your wallet/);
+  await expectTitle(buyer, 'buyer', /^Settle a job that is in dispute/);
   await shot(buyer, 'buyer', 'connect');
-  await vclick(buyer, 'buyer', 'connect'); await vclick(provider, 'provider', 'connect');
+  step('wallets', { buyer: await enter(buyer, 'buyer'), provider: await enter(provider, 'provider') });
   await expectTitle(buyer, 'buyer', /^Which job/); await shot(buyer, 'buyer', 'job-choose');
   const before = await snapshot();
   // 2 job: buyer opens it
@@ -106,8 +112,8 @@ try {
   await expectTitle(buyer, 'buyer', /^Send this link/); await shot(buyer, 'buyer', 'invite-link');
   const link = await get(buyer, 'share-link');
   // provider opens the link in a fresh page
-  provider = await open(B, link, PROVIDER); await expectTitle(provider, 'provider', /^Connect your wallet/); await shot(provider, 'provider', 'link-opened');
-  await vclick(provider, 'provider', 'connect'); await expectTitle(provider, 'provider', /^You are invited/); await shot(provider, 'provider', 'invited');
+  provider = await open(B, link, PROVIDER); await shot(provider, 'provider', 'link-opened');
+  step('provider opened the link', { wallet: await enter(provider, 'provider (link)') }); await expectTitle(provider, 'provider', /^You are invited/); await shot(provider, 'provider', 'invited');
   await vclick(provider, 'provider', 'accept');
   await Promise.all([buyer, provider].map((p) => p.waitFor(`!document.getElementById('choices').disabled`, 60000))).catch(async () => { throw new Error(`not connected: buyer "${await status(buyer)}" provider "${await status(provider)}"`); });
   await expectTitle(buyer, 'buyer', /^Tick every split/); await expectTitle(provider, 'provider', /^Tick every split/);

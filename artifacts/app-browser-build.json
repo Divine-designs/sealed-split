@@ -1,7 +1,7 @@
 {
   "status": "Wallet/RPC application compiled; browser and real-wallet execution NOT validated",
-  "htmlBytes": 2538196,
-  "htmlSha256": "403d3c914b01f7d2e99c7b28fdfe31208ba12cad7265f4c560256fb19a546d63",
+  "htmlBytes": 2544072,
+  "htmlSha256": "9ba0a4f5967c514c2a7cb49e5b0b9be3b8ace8d50706fbf83e667aa31cde9ac9",
   "browserExecuted": false,
   "realWalletExecuted": false,
   "realRPCExecuted": false,

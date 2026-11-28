@@ -10,7 +10,7 @@ import { encodeFrames, decodeFrame } from './peer-wire.mjs';
 import { parseInviteLink, openInviteChannel, checkInviteService } from './invite-channel.mjs';
 import { PUBLIC_STUN } from './connection-config.mjs';
 import { loadSiteDeployment } from './site-config.mjs';
-import { watchWallets, wallets, walletById } from './wallet-pick.mjs';
+import { watchWallets, wallets, walletById, rememberWallet, rememberedWallet } from './wallet-pick.mjs';
 import { circuitHash, termsHash, receiptHash, receiptTypedData, signedBy, recordCall, lookupCall, readLookup, makeProof, checkProofShape } from '../src/deal-record.mjs';
 
 const $ = id => document.getElementById(id);
@@ -293,7 +293,7 @@ async function keepRecord(link, d, output, party) {
   const state = { salt: null, deadline: null, mine: null, theirs: null, mySig: null, theirSig: null, badSig: false, sent: false, done: false, polling: false };
   const listed = () => { const list = wallets(window), box = $('keep-wallet'), keep = box.value;
     box.replaceChildren(...list.map(w => { const option = make('option', '', w.name); option.value = w.id; return option; }));
-    if (list.some(w => w.id === keep)) box.value = keep; $('keep-wallet-row').hidden = list.length < 2 || !!state.mine; return list; };
+    const want = keep || rememberedWallet(); if (list.some(w => w.id === want)) box.value = want; $('keep-wallet-row').hidden = list.length < 2 || !!state.mine; return list; };
   const wallet = () => { listed(); const w = walletById($('keep-wallet').value, window); if (!w) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask to sign the record.'); return w.provider; };
   const pair = () => party === 0 ? [state.mine, state.theirs] : [state.theirs, state.mine];
   const receipt = () => receiptHash({ circuit: circuitHash(d.circuit), terms: termsHash(d.what), output, salt: state.salt });
@@ -338,7 +338,7 @@ async function keepRecord(link, d, output, party) {
       const accounts = await w.request({ method: 'eth_requestAccounts' });
       if (!isAddress(accounts?.[0])) throw new Error('No wallet account was selected.');
       await ensureChain(w, config, chainName);
-      state.mine = accounts[0]; link.tell({ t: 'address', address: state.mine }); say('Wallet connected. Nothing has been signed yet.'); paint(); return;
+      state.mine = accounts[0]; rememberWallet($('keep-wallet').value); link.tell({ t: 'address', address: state.mine }); say('Wallet connected. Nothing has been signed yet.'); paint(); return;
     }
     if (state.mine.toLowerCase() === state.theirs.toLowerCase()) throw new Error('The two of you must use different wallets.');
     if (now() > state.deadline - 120) throw new Error('Too much time has passed to sign this result. Run the check again.');

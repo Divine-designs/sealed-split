@@ -1,7 +1,9 @@
 import { createWalletClient, custom, getAddress, toHex } from 'viem';
 
 // No stored/generated private keys. The injected wallet owns every signature
-// and transaction confirmation. Never call these methods from page-load effects.
+// and transaction confirmation. Nothing here runs on page load except through
+// restoreWallet in app.mjs, which first checks silently that the wallet the
+// person used before is already authorised for this site and on the right network.
 export function createWalletGateway(provider,config,onInvalidated=()=>{}) {
   if(!provider?.request || !provider.on || !provider.removeListener) throw new Error('An injected wallet with account-change events is required');
   let account,invalid=false,pending=false,epoch=0,disposed=false;

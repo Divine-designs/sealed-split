@@ -23,4 +23,9 @@ export function wallets(target = globalThis) {
     list.push({ id: 'browser', name: 'Browser wallet', rdns: '', provider: target.ethereum });
   return list.sort((a, b) => rank(a) - rank(b));
 }
+// Which wallet the person last connected on this site, so the next page does not ask again.
+// Only the wallet's name is kept, never an address or a key.
+const KEY = 'sealed-split-wallet';
+export const rememberWallet = id => { try { globalThis.localStorage?.setItem(KEY, String(id)); } catch { /* storage unavailable */ } };
+export const rememberedWallet = () => { try { return globalThis.localStorage?.getItem(KEY) ?? ''; } catch { return ''; } };
 export const walletById = (id, target = globalThis) => { const list = wallets(target); return list.find(w => w.id === id) ?? list[0]; };

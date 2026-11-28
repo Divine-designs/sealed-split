@@ -26,31 +26,49 @@ legend{padding:0}
 .muted{color:var(--graphite)}
 .addr{font-family:var(--mono);font-size:.86em}
 
-/* layout */
-.app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100vh}
-.rail{background:var(--ink);color:var(--paper);padding:26px 26px 32px;display:flex;flex-direction:column;gap:34px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none;color:var(--paper)}
+/* layout: one site. The header is the landing page's; the four steps run across the top. */
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;border-bottom:var(--rule)}
+.top nav{display:flex;gap:28px;align-items:center;font-size:16px}
+.top nav a{text-decoration:none}
+.top nav a:not(.btn):hover,.top nav a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none}
 .brand svg{width:34px;height:24px;flex:none}
-.who{font-size:14px;line-height:1.4;min-height:44px}
-.who b{display:block;font-size:17px}
-.who span{display:block;color:#bdbdbd}
-.progress{list-style:none;margin:0;padding:0}
-.progress li{border-top:1px solid #3a3a3a}
-.progress li:last-child{border-bottom:1px solid #3a3a3a}
-.progress button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;width:100%;padding:14px 0;cursor:pointer}
+.who{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border:2px solid var(--ink);font-weight:700;font-size:15px;background:var(--paper);cursor:pointer;border-radius:0}
+.who span{font-weight:400}
+.who .addr{font-weight:700}
+.progress{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:var(--rule)}
+.progress li + li{border-left:1px solid var(--mist)}
+.progress button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;width:100%;padding:14px 16px;cursor:pointer}
+.progress li:first-child button{padding-left:0}
 .progress button:disabled{cursor:default}
-.progress button:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
-.progress .mark{width:34px;height:34px;border:2px solid #7a7a7a;display:grid;place-items:center;font-weight:700;font-size:15px;color:#9a9a9a}
-.progress .name{font-size:16px;color:#9a9a9a;padding-top:5px}
-.progress .name small{display:block;font-size:13px;color:#8a8a8a;margin-top:2px}
-.progress li.done .mark{background:var(--paper);border-color:var(--paper);color:var(--ink)}
-.progress li.done .name{color:var(--paper)}
-.progress li.now .mark{border-color:var(--paper);color:var(--paper)}
-.progress li.now.done .mark{color:var(--ink)}
-.progress li.now .name{color:var(--paper);font-weight:700}
-.rail .foot{margin-top:auto;font-size:13px;color:#a8a8a8;line-height:1.45}
-.rail .foot a{color:#d8d8d8}
-.stage{padding:clamp(28px,5vw,64px) var(--gutter) 260px;max-width:880px;min-width:0}
+.progress button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.progress .mark{width:34px;height:34px;border:2px solid var(--mist);display:grid;place-items:center;font-weight:700;font-size:15px;color:#8e8e8e}
+.progress .name{font-size:16px;color:#8e8e8e;line-height:1.25}
+.progress .name small{display:block;font-size:13px;color:#8e8e8e}
+.progress li.done .mark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.progress li.done .name{color:var(--ink)}
+.progress li.now .mark{border-color:var(--ink);color:var(--ink)}
+.progress li.now.done .mark{color:var(--paper)}
+.progress li.now .name{color:var(--ink);font-weight:700}
+.progress li.now .name small{color:var(--graphite);font-weight:400}
+.foot{font-size:13px;color:var(--graphite);line-height:1.45;margin:56px 0 0;max-width:70ch}
+/* the start screen: what happens here, in pictures, and who you are */
+.strip{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,24px);max-width:980px}
+.strip li{border-top:var(--rule);padding-top:14px}
+.strip svg{width:100%;max-width:150px;height:auto;display:block}
+.strip b{display:block;font-size:16px;margin-top:10px}
+.strip span{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,18px);margin-top:16px;max-width:980px}
+.role{border:var(--rule);padding:18px;cursor:pointer;display:grid;gap:4px;align-content:start;position:relative}
+.role input{position:absolute;opacity:0;width:1px;height:1px}
+.role b{font-size:19px}
+.role span{font-size:15px;color:var(--graphite)}
+.role:has(input:checked){background:var(--ink);color:var(--paper)}
+.role:has(input:checked) span{color:#cfcfcf}
+.role:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.stage h2{font-size:19px;font-weight:700;margin-top:40px}
+.stage{padding:clamp(28px,4vw,52px) 0 260px;min-width:0}
 
 /* one step at a time */
 .step{display:none}
@@ -183,7 +201,8 @@ body[data-view="3"] #negotiation{display:flex;flex-direction:column}
 .history a{overflow-wrap:anywhere}
 
 /* dock: the transaction to confirm and the one status line */
-.dock{position:fixed;left:var(--rail);right:0;bottom:0;background:var(--paper);border-top:var(--rule);z-index:3}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--rule);z-index:3}
+.dock > *{max-width:1180px;margin-left:auto;margin-right:auto}
 #tx-review{padding:22px var(--gutter) 24px;border-bottom:1px solid var(--mist);max-height:72vh;overflow:auto}
 #tx-review h2{font-size:15px;font-weight:400;color:var(--graphite)}
 #v-tx-action{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:4px;max-width:46ch}
@@ -193,26 +212,26 @@ body[data-view="3"] #negotiation{display:flex;flex-direction:column}
 .tx-facts dd{margin:0}
 #tx-review .go{margin-top:18px}
 #tx-review details.adv{margin-top:14px}
-#status{margin:0;padding:14px var(--gutter);font-size:15px;font-weight:700;display:flex;gap:12px;align-items:baseline;overflow-wrap:anywhere}
+#status{margin:0 auto;padding:14px var(--gutter);font-size:15px;font-weight:700;display:flex;gap:12px;align-items:baseline;overflow-wrap:anywhere}
 body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10px;background:var(--ink);animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.seal.lift{animation:none;transform:scaleX(0)}body[aria-busy="true"] #status::before{animation:none}}
 
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
-  .rail{position:static;height:auto;padding:16px var(--gutter);gap:14px;overflow:visible}
-  .rail .who,.rail .foot{display:none}
-  .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .progress li{border:0!important}
-  .progress button{display:block;padding:0}
-  .progress .mark{width:100%;height:8px;border-width:0;background:#4a4a4a;font-size:0}
-  .progress li.done .mark,.progress li.now .mark{background:var(--paper)}
-  .progress .name{font-size:12px;padding-top:6px}
+  .top nav a:not(.btn){display:none}
   .progress .name small{display:none}
-  .dock{left:0}
+  .progress button{grid-template-columns:28px 1fr;gap:8px;padding:10px 8px}
+  .progress .mark{width:28px;height:28px;font-size:13px}
+  .progress .name{font-size:13px}
+  .strip{grid-template-columns:1fr 1fr}
+  .roles{grid-template-columns:1fr}
   .stage{padding-bottom:300px}
 }
 @media (max-width:560px){
+  .progress .name{display:none}
+  .progress button{grid-template-columns:1fr;justify-items:center;padding:10px 0}
+  .progress li:first-child button{padding-left:0}
+  .who{min-height:44px;padding:0 12px}
   .ticket .row{grid-template-columns:1fr;gap:2px}
   .opts{grid-template-columns:1fr}
   .go .btn{flex:1 1 100%}
@@ -222,37 +241,58 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
 }
 </style></head><body data-view="1"><div class="app">
 
-<aside class="rail on-ink">
+<div class="wrap">
+<header class="top">
   <a class="brand" href="./" aria-label="Sealed Split home">
-    <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8" fill="#fff"/><rect x="12" y="14" width="22" height="8" fill="#fff"/><rect x="12" y="1" width="10" height="22" fill="#000" stroke="#fff" stroke-width="2"/></svg>
+    <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8"/><rect x="12" y="14" width="22" height="8"/><rect x="12" y="1" width="10" height="22" fill="#fff" stroke="#000" stroke-width="2"/></svg>
     Sealed Split
   </a>
-  <div class="who" id="v-who"><span>Not connected</span></div>
-  <ol class="progress" id="v-progress" aria-label="Progress">
-    <li data-step="1" class="now"><button type="button" data-goto="1"><span class="mark">1</span><span class="name">Connect<small>Your wallet</small></span></button></li>
-    <li data-step="2"><button type="button" data-goto="2" disabled><span class="mark">2</span><span class="name">Job<small>Open or join</small></span></button></li>
-    <li data-step="3"><button type="button" data-goto="3" disabled><span class="mark">3</span><span class="name">Agree in private<small>Tick your splits</small></span></button></li>
-    <li data-step="4"><button type="button" data-goto="4" disabled><span class="mark">4</span><span class="name">Pay<small>Approve and settle</small></span></button></li>
-  </ol>
-  <p class="foot">This page settles a job that is already in dispute. Not agreed on terms yet? <a href="try.html">Check a deal first</a>, no wallet needed.<br><br>Unaudited prototype. Use small amounts. If you do not settle, the judge named on the job decides. <a href="./">About Sealed Split</a></p>
-</aside>
+  <nav aria-label="Main">
+    <a href="./#how">How it works</a>
+    <a href="try.html">Check a deal</a>
+    <a href="app.html" aria-current="page">Settle a job</a>
+    <button class="who" id="v-who" type="button" data-goto="1"><span>Connect wallet</span></button>
+  </nav>
+</header>
+<ol class="progress" id="v-progress" aria-label="Progress">
+  <li data-step="1" class="now"><button type="button" data-goto="1"><span class="mark">1</span><span class="name">Start<small>Who you are</small></span></button></li>
+  <li data-step="2"><button type="button" data-goto="2" disabled><span class="mark">2</span><span class="name">The job<small>Money in escrow</small></span></button></li>
+  <li data-step="3"><button type="button" data-goto="3" disabled><span class="mark">3</span><span class="name">Tick in private<small>The splits you would accept</small></span></button></li>
+  <li data-step="4"><button type="button" data-goto="4" disabled><span class="mark">4</span><span class="name">Pay<small>Both sign, escrow pays</small></span></button></li>
+</ol>
 
 <main class="stage">
 <p id="invitation-note" class="notice" hidden style="margin:0 0 28px">You opened an invitation link. Connect the wallet the buyer invited. The page checks the job and the buyer's signature before it asks you to sign anything.</p>
 
-<!-- 1 CONNECT -->
+<!-- 1 START -->
 <section class="step" data-step="1">
   <p class="count">Step 1 of 4</p>
-  <h1>Connect your wallet.</h1>
-  <p class="help">This is where two people settle a job whose payment is already in escrow. We check the network first. Connecting only tells this page which account is yours. It does not move money.</p>
+  <h1>Settle a job that is in dispute.</h1>
+  <p class="help">The payment is already in escrow. Instead of arguing in the open, each of you privately ticks the splits you could accept. If you both ticked the one that is drawn, the escrow pays it.</p>
+  <ol class="strip" aria-label="What happens here">
+    <li><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="40" y="18" width="80" height="64" fill="none" stroke="currentColor" stroke-width="3"/><rect x="56" y="40" width="48" height="26"/><path d="M68 40v-8a12 12 0 0 1 24 0v8" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Money is in escrow</b><span>Nobody can take it alone.</span></li>
+    <li><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="10" y="20" width="18" height="18"/><rect x="10" y="44" width="18" height="18"/><rect x="10" y="68" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3"/><rect x="40" y="22" width="52" height="14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="40" y="46" width="52" height="14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="40" y="70" width="52" height="14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="104" y="22" width="46" height="14"/><rect x="104" y="46" width="46" height="14"/><rect x="104" y="70" width="46" height="14"/></svg><b>Each ticks in private</b><span>Their answers look like black bars to you.</span></li>
+    <li><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="10" y="22" width="140" height="14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="46" width="140" height="14"/><rect x="10" y="70" width="140" height="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 53l-4-6v12z"/></svg><b>One split is drawn</b><span>Your ticks cannot change which.</span></li>
+    <li><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="40" y="18" width="80" height="64"/><path d="M62 52l12 12 26-28" fill="none" stroke="#fff" stroke-width="7"/></svg><b>Both ticked it? It pays.</b><span>If not, the judge decides as before.</span></li>
+  </ol>
+
+  <h2>Who are you in this job?</h2>
+  <div class="roles">
+    <label class="role"><input type="radio" name="v-role" value="buyer" checked><b>I am paying</b><span>The buyer. You open the job and put the payment in escrow.</span></label>
+    <label class="role"><input type="radio" name="v-role" value="provider"><b>I am being paid</b><span>The provider. You have a job number from the buyer.</span></label>
+    <label class="role"><input type="radio" name="v-role" value="link"><b>I was sent a link</b><span>Open that link. It brings you here with the job already loaded.</span></label>
+  </div>
+
+  <h2 id="v-wallet-h">Connect the wallet you use for this job.</h2>
   <p class="notice" id="v-connected" hidden><span id="v-connected-text"></span></p>
+  <label class="field" id="wallet-choice-row" for="wallet-choice" hidden><span>Wallet</span><small>The wallets found in this browser.</small><select id="wallet-choice"></select></label>
+  <p class="notice" id="wallet-none" hidden>No wallet was found in this browser. Install <a href="https://web3.okx.com/" target="_blank" rel="noopener noreferrer">OKX Wallet</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, then reload this page. On a phone, open this site inside your wallet app's own browser.</p>
   <div class="go">
     <button id="v-continue-1" class="btn" type="button" data-goto="2" hidden>Continue</button>
     <button id="connect" class="btn" disabled>Connect wallet</button>
     <button id="load-site" class="btn quiet">Check the network again</button>
+    <span class="muted">Connecting shows this page your address. It does not move money.</span>
   </div>
-  <label class="field" id="wallet-choice-row" for="wallet-choice" hidden><span>Wallet</span><small>The wallets found in this browser. Connect uses the one shown.</small><select id="wallet-choice"></select></label>
-  <p class="notice" id="wallet-none" hidden>No wallet was found in this browser. Install <a href="https://web3.okx.com/" target="_blank" rel="noopener noreferrer">OKX Wallet</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, then reload this page. On a phone, open this site inside your wallet app's own browser.</p>
   <p id="setup-summary" class="minor">Network not checked.</p>
   <details class="adv"><summary>Advanced setup</summary>
     <p>Operators can check a different set of contracts here. Most people never need this. Checking does not connect your wallet or send a transaction.</p>
@@ -446,12 +486,14 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
   <div class="go"><a class="btn" href="app.html">Settle another job</a><a class="btn quiet" href="try.html">Check a new deal</a></div>
 </section>
 
+<p class="foot">This page settles a job that is already in dispute. Not agreed on terms yet? <a href="try.html">Check a deal first</a>, no wallet needed. Unaudited prototype: use small amounts. If you do not settle, the judge named on the job decides.</p>
 <details class="adv" id="v-history-box"><summary id="v-history-sum">Transaction history</summary>
   <ul class="history" id="v-history"></ul>
   <pre id="transactions" class="gone">No transaction submitted from this page.</pre>
   <p>Keep these if you close the page. A timeout while waiting is not proof that a transaction failed.</p>
 </details>
 </main>
+</div>
 
 <div class="dock">
   <section id="tx-review" hidden aria-labelledby="v-tx-h">
@@ -558,9 +600,9 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     const net = /^Local test network/.test(summary) ? 'Local test network' : /^X Layer/.test(summary) ? 'X Layer' : '';
     if (changed('who', [connected, wallet, role, net].join('|'))) {
       const who = $('v-who');
-      if (!connected || !wallet) who.replaceChildren(make('span', '', 'Not connected'));
-      else who.replaceChildren(make('b', '', role === 'buyer' ? 'You are the buyer' : role === 'provider' ? 'You are the provider' : 'Connected'),
-        make('span', 'addr', short(wallet)), make('span', '', net));
+      if (!connected || !wallet) who.replaceChildren(make('span', '', 'Connect wallet'));
+      else who.replaceChildren(make('span', 'addr', short(wallet)), make('span', '', role === 'buyer' ? 'Buyer' : role === 'provider' ? 'Provider' : net || 'Connected'));
+      who.title = wallet || '';
     }
 
     // step 1
@@ -569,6 +611,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     show($('v-connected'), connected); put($('v-connected-text'), connected ? 'Connected as ' + short(wallet) + (net ? ' on ' + net : '') + '.' : '');
     show($('v-continue-1'), connected);
     put($('connect'), connected ? 'Connect a different wallet' : 'Connect wallet'); cls($('connect'), 'quiet', connected);
+    put($('v-wallet-h'), connected ? 'Your wallet is connected.' : 'Connect the wallet you use for this job.');
 
     // step 2
     const picking = !job || pickOther;
@@ -753,7 +796,15 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
   $('compute').addEventListener('click', () => { locked = true; schedule(); }, true);
   $('connect').addEventListener('click', () => { jobSeen = false; pickOther = false; schedule(); }, true);
   $('claim').addEventListener('click', () => { const h = parse('transactions'); claimMark = Array.isArray(h) ? h.length : 0; }, true);
+  // the role chosen on the start screen decides which form step 2 opens with
+  document.addEventListener('change', event => {
+    if (event.target?.name !== 'v-role') return;
+    const mode = document.querySelector(`input[name="v-jobmode"][value="${event.target.value === 'provider' ? 'join' : 'open'}"]`);
+    if (mode) mode.checked = true;
+  });
   $('v-other-job').addEventListener('click', () => { pickOther = true; const join = document.querySelector('input[name="v-jobmode"][value="join"]'); join.checked = true; schedule(); });
+  // the header button connects straight away once the network has been checked
+  $('v-who').addEventListener('click', () => { if ($('connected').disabled && !$('connect').disabled) $('connect').click(); });
   $('v-refresh').addEventListener('click', () => $('load-job').click());
   $('v-check-paid').addEventListener('click', () => $('load-job').click());
   $('v-invite-again').addEventListener('click', () => $('load-shared').click());
