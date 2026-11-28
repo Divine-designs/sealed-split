@@ -5,11 +5,12 @@ import {console2} from "forge-std/console2.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {ERC8183} from "okx-base/ERC8183.sol";
 import {ConsentSettlement} from "../src/ConsentSettlement.sol";
+import {DealRecord} from "../src/DealRecord.sol";
 import {LocalDemoToken,LocalCircuitRegistry} from "../test-support/LocalDemo.sol";
 
 // Explicitly rejects X Layer/mainnet. Broadcast only to a disposable local node.
 contract DeployLocal is Script {
-    struct Deployment {ERC8183 core;ConsentSettlement adapter;LocalDemoToken token;LocalCircuitRegistry processor;}
+    struct Deployment {ERC8183 core;ConsentSettlement adapter;LocalDemoToken token;LocalCircuitRegistry processor;DealRecord record;}
     function run() public returns(Deployment memory d) {
         require(block.chainid==31337,"LOCAL CHAIN 31337 ONLY");
         uint256 key=vm.envUint("LOCAL_DEPLOYER_KEY");address deployer=vm.addr(key);
@@ -24,12 +25,13 @@ contract DeployLocal is Script {
         d.core.setPaymentTokenAllowed(address(d.token),true);
         d.core.setPlatformFee(100,deployer);d.core.setEvaluatorFee(100);
         d.adapter=new ConsentSettlement(d.core,deployer,deployer);
+        d.record=new DealRecord();
         vm.stopBroadcast();
         string memory obj="local-deployment";
         vm.serializeUint(obj,"version",1);vm.serializeString(obj,"chainId","31337");
         vm.serializeString(obj,"rpcUrl","http://127.0.0.1:8545");
         vm.serializeAddress(obj,"escrow",address(d.core));vm.serializeAddress(obj,"adapter",address(d.adapter));
-        vm.serializeAddress(obj,"processor",address(d.processor));
+        vm.serializeAddress(obj,"processor",address(d.processor));vm.serializeAddress(obj,"record",address(d.record));
         string memory manifest=vm.serializeString(obj,"circuitId","0");
         console2.log("Candidate local manifest; addresses are usable only after local broadcast succeeds:");
         console2.log(manifest);console2.log("Local DEMO token:",address(d.token));

@@ -8,6 +8,8 @@ import { templates, checkQuestion, questionCircuit, answerBits, readQuestion, NU
 import { encodeFrames, decodeFrame } from './peer-wire.mjs';
 import { parseInviteLink, openInviteChannel, checkInviteService } from './invite-channel.mjs';
 import { PUBLIC_STUN } from './connection-config.mjs';
+import { loadSiteDeployment } from './site-config.mjs';
+import { circuitHash, termsHash, receiptHash, receiptTypedData, recordCall, lookupCall, readLookup, makeProof, checkProofShape } from '../src/deal-record.mjs';
 
 const $ = id => document.getElementById(id);
 const XLAYER_RPC = 'https://rpc.xlayer.tech';
@@ -125,15 +127,15 @@ async function showResult(d, output, stats, mode) {
   $('result-facts').replaceChildren(...[['The check', d.title], ['As a TapeOut circuit', `${d.circuit.gates} NAND gates, ${d.circuit.nIn} inputs, ${d.circuit.nOut} ${d.circuit.nOut === 1 ? 'output' : 'outputs'}`],
     ['Circuit fingerprint', await fingerprint(d.circuit)], ['Time', stats.elapsedMs < 1000 ? 'under a second' : Math.round(stats.elapsedMs / 1000) + ' seconds'],
     ['Scrambled data exchanged', Math.round((stats.sentBytes + stats.receivedBytes) / 1024).toLocaleString('en-US') + ' KiB']].map(([k, v]) => { const row = make('div'); row.append(make('dt', '', k), make('dd', '', v)); return row; }));
-  $('to-escrow').hidden = result.fits !== true;
+  $('to-escrow').hidden = result.fits !== true; $('keep').hidden = true;
   say(''); stage('result');
 }
-function runOver(dc, party, compiled, ownBits) {
+function runOver(link, party, compiled, ownBits) {
   let sent = 0, received = 0;
   const p = startParty({ party, compiled, ownBits, timeoutMs: 120000, outputCheck: 'none',
-    send(name, data) { const frames = encodeFrames(name, data, sent); sent += frames.length; for (const frame of frames) dc.send(frame); } });
-  dc.onmessage = event => { try { const frame = decodeFrame(event.data, received++); p.receive(frame.channel, frame.data); } catch { p.cancel(); } };
-  dc.onclose = () => p.cancel();
+    send(name, data) { const frames = encodeFrames(name, data, sent); sent += frames.length; for (const frame of frames) link.dc.send(frame); } });
+  link.onFrame = data => { try { const frame = decodeFrame(data, received++); p.receive(frame.channel, frame.data); } catch { p.cancel(); } };
+  link.dc.onclose = () => p.cancel();
   return p.result;
 }
 async function connection() {
@@ -148,7 +150,15 @@ async function connection() {
       pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); done(); } }); });
     return { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
   };
-  return { pc, dc, opened, describeLocal, close() { try { dc.close(); pc.close(); } catch {} } };
+  // Binary messages are the private computation. Short text messages come after it, for the optional record.
+  const link = { pc, dc, opened, describeLocal, onFrame: null, notes: [], onNote: null, close() { try { dc.close(); pc.close(); } catch {} },
+    tell(note) { if (dc.readyState === 'open') dc.send(JSON.stringify(note)); } };
+  dc.onmessage = event => {
+    if (typeof event.data !== 'string') { link.onFrame?.(event.data); return; }
+    if (event.data.length > 4000) return;
+    try { const note = JSON.parse(event.data); if (note && typeof note.t === 'string') { link.notes.push(note); link.onNote?.(); } } catch {}
+  };
+  return link;
 }
 async function guarded(fn) {
   if (running) return; running = true; document.body.setAttribute('aria-busy', 'true');
@@ -171,8 +181,8 @@ async function hostByLink(d) {
     if (answer?.v !== 1 || answer.description?.type !== 'answer') throw new Error('The reply to this link was not valid.');
     await active.pc.setRemoteDescription(answer.description);
     say('The other person has answered. Connecting.'); await active.opened; stage('run'); say('Running the circuit on both sets of answers.');
-    const { output, ...stats } = await runOver(active.dc, 0, compiled, mine);
-    await showResult(d, output, stats, 'link'); setTimeout(() => active.close(), 1500);
+    const { output, ...stats } = await runOver(active, 0, compiled, mine);
+    await showResult(d, output, stats, 'link'); keepRecord(active, d, output, 0);
   })().catch(error => { if (peer === active) { say(String(error?.message ?? error).slice(0, 300)); if (document.body.dataset.stage === 'run') stage('share'); } });
 }
 async function guestRun(d, offer) {
@@ -182,8 +192,8 @@ async function guestRun(d, offer) {
   await peer.pc.setRemoteDescription(offer.description);
   await channel.send('answer', { v: 1, description: await peer.describeLocal('answer') });
   stage('run'); say('Connecting to the other person.'); await peer.opened; say('Running the circuit on both sets of answers.');
-  const { output, ...stats } = await runOver(peer.dc, 1, compiled, mine);
-  await showResult(d, output, stats, 'link'); const done = peer; setTimeout(() => done.close(), 1500);
+  const { output, ...stats } = await runOver(peer, 1, compiled, mine);
+  await showResult(d, output, stats, 'link'); keepRecord(peer, d, output, 1);
 }
 async function solo(d) {
   const a = readAnswers($('input-a'), d, 0), b = readAnswers($('input-b'), d, 1);
@@ -193,6 +203,104 @@ async function solo(d) {
     send(name, data) { const copy = Uint8Array.from(data); queueMicrotask(() => parties[1 - party].receive(name, copy)); } }));
   try { const [{ output, ...stats }] = await Promise.all(parties.map(p => p.result)); await showResult(d, output, stats, 'solo'); }
   finally { parties.forEach(p => p.cancel()); }
+}
+
+// ---- a permanent record -----------------------------------------------------------------------
+// After a check by link, both people may sign the result. One fingerprint goes on chain. It shows
+// that two wallets signed the same result and when, not the terms, the answer or any number.
+const hex32 = () => '0x' + Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+const isAddress = a => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a);
+const short = a => a.slice(0, 6) + '…' + a.slice(-4);
+async function chainRead(config, method, params) {
+  const response = await fetch(config.rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) });
+  const answer = await response.json();
+  if (answer.error) throw new Error(String(answer.error.message ?? 'The network refused the request').slice(0, 200));
+  return answer.result;
+}
+const lookup = async (config, receipt) => readLookup(await chainRead(config, 'eth_call', [{ to: config.record, data: lookupCall(receipt) }, 'latest']));
+async function siteConfig() { try { const c = await loadSiteDeployment(location.href); return c.record ? c : null; } catch { return null; } }
+function setRow(id, done, text) { const row = $(id); row.classList.toggle('ok', done); row.children[1].textContent = text; }
+function showProof(proof) {
+  const text = JSON.stringify(proof, null, 1); $('proof-text').value = text;
+  $('proof-download').href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); $('keep-proof').hidden = false;
+}
+async function keepRecord(link, d, output, party) {
+  const config = await siteConfig(); if (!config || peer !== link) return;
+  const chainName = config.chainId === 196n ? 'X Layer' : 'the test chain';
+  const state = { salt: null, mine: null, theirs: null, mySig: null, theirSig: null, tx: null, done: false };
+  const wallet = () => { const w = window.ethereum ?? window.okxwallet; if (!w?.request) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask to sign the record.'); return w; };
+  const pair = () => party === 0 ? [state.mine, state.theirs] : [state.theirs, state.mine];
+  const receipt = () => receiptHash({ circuit: circuitHash(d.circuit), terms: termsHash(d.what), output, salt: state.salt });
+  const proof = () => { const [first, second] = pair(); return makeProof({ chainId: config.chainId, contract: config.record, what: d.what, circuit: d.circuit, output, salt: state.salt, first, second, transaction: state.tx }); };
+  const paint = () => {
+    const both = state.mine && state.theirs && state.salt, ready = state.mySig && state.theirSig;
+    setRow('keep-mine', !!state.mySig, state.mySig ? 'Signed' : state.mine ? 'Wallet connected' : 'Not yet');
+    setRow('keep-theirs', !!state.theirSig, state.theirSig ? 'Signed' : state.theirs ? 'Wallet connected' : 'Not yet');
+    setRow('keep-chain', state.done, state.done ? 'Recorded' : state.tx ? 'Sent, waiting' : 'Not yet');
+    $('keep-sign').hidden = !!state.mySig; $('keep-sign').disabled = !!state.mine && !both;
+    $('keep-sign').textContent = !state.mine ? 'Connect my wallet' : both ? 'Sign the result' : 'Waiting for their wallet';
+    $('keep-send').hidden = !ready || state.done;
+    if (state.done) $('keep-note').textContent = `Recorded on ${chainName}. Keep the record below: it is the only way to show later what the fingerprint stands for.`;
+    else if (ready) $('keep-note').textContent = 'Both signatures are in. Either of you can now put the fingerprint on ' + chainName + '. It costs a small network fee.';
+    else if (state.mySig) $('keep-note').textContent = 'Your signature is in. Waiting for theirs.';
+  };
+  const finished = async () => { const found = await lookup(config, receipt()); if (!found) return false; state.done = true; paint(); showProof(proof()); return true; };
+  link.onNote = () => {
+    while (link.notes.length) {
+      const n = link.notes.shift();
+      if (n.t === 'salt' && party === 1 && !state.salt && /^0x[0-9a-f]{64}$/.test(n.salt)) state.salt = n.salt;
+      else if (n.t === 'address' && !state.theirs && isAddress(n.address)) state.theirs = n.address;
+      else if (n.t === 'sig' && !state.theirSig && typeof n.signature === 'string' && /^0x[0-9a-fA-F]{2,2000}$/.test(n.signature)) state.theirSig = n.signature;
+      else if (n.t === 'tx' && typeof n.hash === 'string' && /^0x[0-9a-f]{64}$/.test(n.hash)) { state.tx = n.hash; guarded(async () => { for (let i = 0; i < 40 && !(await finished()); i++) await new Promise(r => setTimeout(r, 1500)); }); }
+    }
+    paint();
+  };
+  if (party === 0) { state.salt = hex32(); link.tell({ t: 'salt', salt: state.salt }); }
+  $('keep-sign').onclick = () => guarded(async () => {
+    const w = wallet();
+    if (!state.mine) {
+      const accounts = await w.request({ method: 'eth_requestAccounts' });
+      if (!isAddress(accounts?.[0])) throw new Error('No wallet account was selected.');
+      if (BigInt(await w.request({ method: 'eth_chainId' })) !== config.chainId) throw new Error(`Switch your wallet to ${chainName} and try again.`);
+      state.mine = accounts[0]; link.tell({ t: 'address', address: state.mine }); say('Wallet connected. Nothing has been signed yet.'); paint(); return;
+    }
+    const [first, second] = pair();
+    if (first.toLowerCase() === second.toLowerCase()) throw new Error('The two of you must use different wallets.');
+    const typed = receiptTypedData({ chainId: config.chainId, contract: config.record, receipt: receipt(), first, second });
+    say('Check the request in your wallet. It signs a fingerprint only. It cannot move money.');
+    state.mySig = await w.request({ method: 'eth_signTypedData_v4', params: [state.mine, JSON.stringify(typed)] });
+    link.tell({ t: 'sig', signature: state.mySig }); say('Signed.'); paint();
+  });
+  $('keep-send').onclick = () => guarded(async () => {
+    if (await finished()) return;
+    const w = wallet(), [first, second] = pair(), [firstSignature, secondSignature] = party === 0 ? [state.mySig, state.theirSig] : [state.theirSig, state.mySig];
+    const tx = { from: state.mine, to: config.record, data: recordCall({ receipt: receipt(), first, second, firstSignature, secondSignature }) };
+    try { await chainRead(config, 'eth_call', [tx, 'latest']); } catch { throw new Error('The chain would refuse this record. One of the signatures does not match this result.'); }
+    say('Confirm the transaction in your wallet. It stores one fingerprint and moves no money.');
+    state.tx = await w.request({ method: 'eth_sendTransaction', params: [tx] }); link.tell({ t: 'tx', hash: state.tx }); paint(); say('Sent. Waiting for ' + chainName + ' to confirm.');
+    for (let i = 0; i < 40; i++) { if (await finished()) { say('Recorded.'); return; } await new Promise(r => setTimeout(r, 1500)); }
+    throw new Error('The transaction has not confirmed yet. Keep this page open and check again in a moment.');
+  });
+  $('keep-proof').hidden = true; $('keep').hidden = false; link.onNote(); paint();
+}
+// Anyone holding a record file can check it: rebuild the circuit from the terms, recompute the
+// fingerprint, and look it up on chain.
+async function checkRecord() {
+  let proof; try { proof = checkProofShape(JSON.parse($('verify-text').value)); } catch { throw new Error('That is not a Sealed Split record. Paste the whole file.'); }
+  const config = await siteConfig();
+  if (!config) throw new Error('This site has no record contract configured.');
+  if (String(config.chainId) !== proof.chainId || config.record !== proof.contract) throw new Error('This record was made with a different contract or network than this site uses.');
+  const d = await resolve(proof.what);
+  if (circuitHash(d.circuit) !== proof.circuit) throw new Error('The terms in this file do not produce the circuit it names. The file was altered.');
+  const receipt = receiptHash({ circuit: proof.circuit, terms: termsHash(d.what), output: proof.output, salt: proof.salt });
+  const found = await lookup(config, receipt), box = $('verify-result'); box.replaceChildren(); box.hidden = false;
+  if (!found) { box.append(make('strong', '', 'No such record on chain.'), make('p', '', 'Either it was never recorded, or something in this file was changed after it was signed.')); box.classList.add('plain'); return; }
+  const same = found.first === proof.first && found.second === proof.second, result = d.read(proof.output);
+  box.classList.toggle('plain', !same);
+  box.append(make('strong', '', same ? 'This record is on chain and matches.' : 'The fingerprint is on chain, but under different wallets than this file names.'),
+    make('p', '', `Signed by ${short(found.first)} and ${short(found.second)} on ${new Date(found.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. The check was “${d.title}”. The result both signed: ${result.headline}`));
+  if (result.terms) box.append(make('p', '', result.terms.map(t => `${t.label}: ${t.fits ? 'fits' : 'does not fit'}`).join('. ') + '.'));
 }
 
 // ---- writing your own terms -------------------------------------------------------------------
@@ -258,6 +366,10 @@ function start() {
   $('back').onclick = () => { say(''); stage('pick'); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('share-link').value); say('Link copied.'); } catch { $('share-link').select(); say('Select the link and copy it.'); } };
   $('again').onclick = () => { peer?.close(); location.href = location.pathname; };
+  $('to-verify').onclick = () => { say(''); $('verify-result').hidden = true; stage('verify'); };
+  $('verify-back').onclick = () => { say(''); stage('pick'); };
+  $('verify-go').onclick = () => guarded(async () => { say('Checking the record against the chain.'); await checkRecord(); say(''); });
+  $('proof-copy').onclick = async () => { try { await navigator.clipboard.writeText($('proof-text').value); say('Record copied.'); } catch { $('proof-text').select(); say('Select the record and copy it.'); } };
   window.addEventListener('pagehide', () => peer?.close());
 
   if (location.hash) guarded(async () => {   // opened from someone's link

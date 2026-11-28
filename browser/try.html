@@ -11,7 +11,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);font-variant-numeric:tabular-nums}
 h1,h2,p{margin:0}
 a{color:inherit}
-button,input{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 [hidden]{display:none!important}
 .wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
@@ -24,7 +24,7 @@ button,input{font:inherit;color:inherit}
 main{max-width:820px;padding:clamp(32px,5vw,64px) 0 220px}
 .stage{display:none}
 body[data-stage="pick"] .stage[data-s="pick"],body[data-stage="input"] .stage[data-s="input"],body[data-stage="share"] .stage[data-s="share"],
-body[data-stage="join"] .stage[data-s="join"],body[data-stage="run"] .stage[data-s="run"],body[data-stage="result"] .stage[data-s="result"]{display:block}
+body[data-stage="join"] .stage[data-s="join"],body[data-stage="run"] .stage[data-s="run"],body[data-stage="result"] .stage[data-s="result"],body[data-stage="verify"] .stage[data-s="verify"]{display:block}
 .count{font-size:15px;color:var(--graphite)}
 h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:10px;max-width:19ch}
 h2{font-size:19px;font-weight:700;margin-top:44px}
@@ -51,7 +51,10 @@ body[aria-busy="true"] main button{cursor:progress;opacity:.5}
 .field>span,.fieldname{display:block;font-size:15px;font-weight:700}
 .fieldname{margin-top:22px}
 .field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
-.field input{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.field input,.field textarea{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.field textarea{padding:12px 14px;font:12px/1.5 var(--mono);resize:vertical}
+#keep{margin-top:10px}
+#keep .help{max-width:62ch}
 .addr{font-family:var(--mono);font-size:.86em}
 .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:10px}
 .side{border-top:var(--rule);margin-top:26px;padding-top:6px}
@@ -137,6 +140,17 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
         <label class="opt"><input type="radio" name="mode" value="solo"><span class="dot"></span><span><b>Me, playing both sides</b><small>Quickest way to see it work. Both sets of answers are typed in this browser.</small></span></label>
       </div>
       <div class="go"><button class="btn" id="next" type="button">Continue</button></div>
+      <p class="minor">Already have a signed record of a check? <button class="linkish" id="to-verify" type="button">Check it against the chain</button></p>
+    </section>
+
+    <!-- check a record someone kept -->
+    <section class="stage" data-s="verify">
+      <p class="count">A signed record</p>
+      <h1>Check a record against the chain.</h1>
+      <p class="help">Paste the record file one of the two people kept. The page rebuilds the circuit from its terms, recomputes the fingerprint and looks for it on chain. If anything in the file was changed, the fingerprint will not be there.</p>
+      <label class="field" for="verify-text" style="max-width:720px"><span>The record</span><textarea id="verify-text" rows="8" spellcheck="false"></textarea></label>
+      <div class="go"><button class="btn" id="verify-go" type="button">Check this record</button><button class="btn quiet" id="verify-back" type="button">Back</button></div>
+      <div class="outcome" id="verify-result" hidden></div>
     </section>
 
     <!-- type an answer (first person, or both when playing alone) -->
@@ -189,6 +203,21 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
       <div class="outcome" id="outcome"><strong id="result-title" role="status" aria-live="polite"></strong><p id="result-kept"></p></div>
       <ul class="checks" id="result-terms" hidden></ul>
       <dl class="facts" id="result-facts"></dl>
+      <div id="keep" hidden>
+        <h2>Keep a permanent record</h2>
+        <p class="help">Right now this answer exists only on your two screens. If you each sign it with a wallet, one fingerprint goes on chain. It shows that your two wallets signed the same result, and when. It does not show your numbers, the terms or the answer, and it cannot move money. Either of you can prove later what it stood for.</p>
+        <ul class="checks">
+          <li id="keep-mine"><span>Your signature</span><span class="m">Not yet</span></li>
+          <li id="keep-theirs"><span>Their signature</span><span class="m">Not yet</span></li>
+          <li id="keep-chain"><span>Fingerprint on chain</span><span class="m">Not yet</span></li>
+        </ul>
+        <div class="go"><button class="btn" id="keep-sign" type="button">Connect my wallet</button><button class="btn" id="keep-send" type="button" hidden>Put the fingerprint on chain</button></div>
+        <p class="minor" id="keep-note"></p>
+        <div id="keep-proof" hidden>
+          <label class="field" for="proof-text" style="max-width:720px"><span>Your record</span><small>Keep this. Anyone you give it to can check it against the chain. It contains the terms and the answer, not your numbers.</small><textarea id="proof-text" rows="7" readonly spellcheck="false"></textarea></label>
+          <div class="go"><a class="btn" id="proof-download" download="sealed-split-record.json">Download the record</a><button class="btn quiet" id="proof-copy" type="button">Copy it</button></div>
+        </div>
+      </div>
       <div class="go"><a class="btn" id="to-escrow" href="app.html" hidden>Put the money in escrow</a><button class="btn quiet" id="again" type="button">Check something else</button></div>
       <p class="minor">Unaudited prototype. The answer itself tells you something: a yes means their limits are on your side of yours. Checking again with different numbers reveals more, so agree to check once. Nothing here verifies that a number is true; it is each person's own limit.</p>
     </section>
