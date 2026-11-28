@@ -23,8 +23,8 @@
       Sealed Split
     </a>
     <nav aria-label="Main">
-      <a href="#uses">What you can check</a>
-      <a href="#how">Settling a job</a>
+      <a href="#how">How it works</a>
+      <a href="#uses">What people check</a>
       <a href="#questions">Questions</a>
       <a class="btn navcta" href="try.html">Check a deal</a>
       <button class="btn quiet" id="wallet" type="button">Connect wallet</button>
@@ -38,123 +38,164 @@
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">Find out if you have a deal before anyone names a number.</h1>
-        <p class="lede">Whoever names a price first loses ground. Here each side types its limits in private, and a TapeOut circuit checks whether every term fits. You both learn the answer and nothing else.</p>
+        <p class="lede">Two people type their limits in private. A circuit on X Layer checks if they fit. Nobody sees the other's number.</p>
         <div class="cta">
           <a class="btn" href="try.html">Check a deal</a>
-          <a class="btn quiet" href="app.html">Settle a disputed job</a>
+          <a class="btn quiet" href="#how">See how it works</a>
         </div>
-        <p class="state">Live on X Layer. Unaudited prototype for the X Layer TapeOut Accelerate hackathon. Use small amounts.</p>
+        <p class="state">Live on X Layer. Unaudited prototype. Use small amounts.</p>
       </div>
 
-      <div class="demo" id="demo" aria-labelledby="demo-h">
-        <h2 id="demo-h">One use: settling a disputed job. You are the buyer.</h2>
-        <p class="sub">Tick the splits you would accept, then draw. The provider has already answered. You cannot see how.</p>
-        <div class="sheet" id="demo-sheet">
-          <div class="col-h">You would accept</div><div class="col-h">Provider would accept</div>
-          <div class="cell"><label class="tick"><input type="checkbox" data-i="0" checked><span class="box"></span><span>Provider gets 25%</span></label></div>
-          <div class="cell theirs" data-t="0"><span class="seal" role="img" aria-label="Sealed"></span></div>
-          <div class="cell"><label class="tick"><input type="checkbox" data-i="1" checked><span class="box"></span><span>Provider gets 50%</span></label></div>
-          <div class="cell theirs" data-t="1"><span class="seal" role="img" aria-label="Sealed"></span></div>
-          <div class="cell"><label class="tick"><input type="checkbox" data-i="2" checked><span class="box"></span><span>Provider gets 75%</span></label></div>
-          <div class="cell theirs" data-t="2"><span class="seal" role="img" aria-label="Sealed"></span></div>
-          <div class="cell"><label class="tick"><input type="checkbox" data-i="3"><span class="box"></span><span>Provider gets 100%</span></label></div>
-          <div class="cell theirs" data-t="3"><span class="seal" role="img" aria-label="Sealed"></span></div>
+      <!-- the idea in one picture, and you can play with it -->
+      <div class="play" id="demo" aria-labelledby="play-h">
+        <h2 id="play-h" class="sr">Try it: you are the buyer</h2>
+        <div class="sides">
+          <div class="side">
+            <p class="who">You, the buyer</p>
+            <p class="big" id="play-you">$1,200</p>
+            <label class="sr" for="play-range">The most you would pay</label>
+            <input id="play-range" type="range" min="200" max="2000" step="50" value="1200">
+            <p class="cap">The most you would pay. Drag it.</p>
+          </div>
+          <div class="side">
+            <p class="who">The seller</p>
+            <p class="big"><span class="seal" role="img" aria-label="Sealed"></span></p>
+            <div class="ghost" aria-hidden="true"></div>
+            <p class="cap">The least they would take. Sealed.</p>
+          </div>
         </div>
-        <div class="act">
-          <button class="btn" id="demo-draw" type="button">Draw one split</button>
-          <button class="linkish" id="demo-reset" type="button" hidden>Start over</button>
-          <button class="linkish" id="demo-reveal" type="button" hidden>Show the provider's ticks</button>
+        <div class="wire" aria-hidden="true"><span></span><span></span></div>
+        <div class="chip" id="play-chip">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 14V6M32 14V6M42 14V6M22 58v-8M32 58v-8M42 58v-8M14 22H6M14 32H6M14 42H6M58 22h-8M58 32h-8M58 42h-8" stroke="currentColor" stroke-width="3"/><rect x="24" y="24" width="16" height="16"/></svg>
+          <span>TapeOut circuit</span>
         </div>
-        <div class="verdict" role="status" aria-live="polite">
-          <strong id="demo-title">Nothing drawn yet.</strong>
-          <span id="demo-copy">One split is picked at random. Your ticks cannot change which one.</span>
-        </div>
-        <p class="fine">This box is an illustration. <a href="try.html">The try-it page</a> runs the real private engine, and the app does it with money in escrow.</p>
-        <noscript><p class="fine">The demo needs JavaScript. In this example the provider accepts 50%, 75% and 100%.</p></noscript>
+        <div class="answer" id="play-answer" role="status" aria-live="polite"><strong>?</strong><span>Press the button. The circuit compares the two numbers without showing either.</span></div>
+        <div class="act"><button class="btn" id="play-go" type="button">Check the deal</button><button class="linkish" id="play-new" type="button">Try a different seller</button></div>
+        <p class="fine">A picture of the idea, running in this page. <a href="try.html">The real check</a> runs between two people's browsers.</p>
       </div>
     </section>
   </div>
 
-  <section class="band" id="uses"><div class="wrap">
-    <h2>Deals people check before they talk numbers.</h2>
-    <p class="intro">Each check covers several terms at once. Your terms become one small circuit in TapeOut's format, and your two browsers run it together. No number goes on chain or to us.</p>
-    <div class="twocol">
-      <ul class="plain">
-        <li><b>A freelance project.</b> Fee, days to deliver and upfront payment. The client's most against the freelancer's least.</li>
-        <li><b>A token trade.</b> Price, size and time to settle, checked without moving the market.</li>
-        <li><b>A job offer.</b> Salary, days off and days from home, before the first interview.</li>
-      </ul>
-      <ul class="plain">
-        <li><b>Do we both want to go ahead?</b> If either of you says no, nobody learns what the other said.</li>
-        <li><b>Your own terms.</b> Up to six numbers or yes-or-no points, in your words. You choose whether a no shows which term was the problem.</li>
-        <li><b>A split after a dispute.</b> The settlement app, with real money held in escrow.</li>
-      </ul>
+  <!-- the problem, as two pictures -->
+  <section class="band" id="why"><div class="wrap">
+    <h2>The problem, in two pictures.</h2>
+    <div class="versus">
+      <figure class="pic">
+        <figcaption>Haggling in the open</figcaption>
+        <div class="talk" aria-hidden="true">
+          <p class="say left">"I can do $1,250."</p>
+          <p class="say right">"Then $1,250 it is."</p>
+        </div>
+        <div class="scale" role="img" aria-label="Both limits are visible: the buyer's at 1,250 dollars and the seller's at 1,100 dollars.">
+          <span class="lab up">Buyer pays up to <b>$1,250</b></span>
+          <span class="bar buyer" style="--w:62%"></span>
+          <span class="bar seller" style="--from:55%"></span>
+          <span class="lab down">Seller takes from <b>$1,100</b></span>
+        </div>
+        <p class="point">Whoever speaks first shows their limit, and pays for it.</p>
+      </figure>
+      <figure class="pic dark">
+        <figcaption>With Sealed Split</figcaption>
+        <div class="talk" aria-hidden="true">
+          <p class="say left"><span class="seal"></span></p>
+          <p class="say right"><span class="seal"></span></p>
+        </div>
+        <div class="scale" role="img" aria-label="Both limits are sealed. Only the answer is shown: they fit.">
+          <span class="lab up">Buyer pays up to <b>sealed</b></span>
+          <span class="bar buyer sealed" style="--w:100%"></span>
+          <span class="bar seller sealed" style="--from:0%"></span>
+          <span class="lab down">Seller takes from <b>sealed</b></span>
+        </div>
+        <p class="point">Both limits stay sealed. You both learn one thing: <b>they fit</b>.</p>
+      </figure>
     </div>
-    <div class="cta"><a class="btn" href="try.html">Check a deal</a></div>
   </div></section>
 
+  <!-- how it works, as a strip of pictures -->
   <section class="band" id="how"><div class="wrap">
-    <h2>Settling a job: four steps, one link.</h2>
-    <p class="intro">When a job ends in a dispute, each side privately ticks the splits it would accept. One split is drawn. If you both ticked it, the escrow pays it. If not, your ticks stay sealed and the dispute goes to the judge as before.</p>
-    <ol class="steps">
-      <li><div class="n" aria-hidden="true">1</div><h3>Fund the job</h3><p>The buyer opens a job, the provider names the price, and the buyer puts that amount in escrow. Nobody can take it out alone.</p></li>
-      <li><div class="n" aria-hidden="true">2</div><h3>Send one link</h3><p>The buyer puts four possible splits on the table and sends the provider a link. The provider's page checks who sent it before asking for anything.</p></li>
-      <li><div class="n" aria-hidden="true">3</div><h3>Tick in private</h3><p>Each of you ticks the splits you could live with. Your ticks stay in your own browser.</p></li>
-      <li><div class="n" aria-hidden="true">4</div><h3>Pay if you agree</h3><p>If you both ticked the drawn split, you each approve it and the escrow pays both sides.</p></li>
+    <h2>How it works.</h2>
+    <ol class="strip">
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true"><rect x="6" y="14" width="64" height="82" fill="none" stroke="currentColor" stroke-width="3"/><rect x="90" y="14" width="64" height="82" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 30h64M90 30h64" stroke="currentColor" stroke-width="3"/><rect x="16" y="44" width="44" height="12"/><rect x="16" y="64" width="44" height="12"/><rect x="100" y="44" width="44" height="12"/><rect x="100" y="64" width="44" height="12"/></svg>
+        <h3><span class="n">1</span> Each types their limits</h3>
+        <p>One sends a link. Each fills in their own side, in their own browser.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true"><rect x="52" y="27" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3"/><rect x="68" y="43" width="24" height="24"/><path d="M64 27V15M80 27V15M96 27V15M64 95V83M80 95V83M96 95V83" stroke="currentColor" stroke-width="3"/><path d="M4 45h34M4 65h34M122 45h34M122 65h34" stroke="currentColor" stroke-width="3" stroke-dasharray="5 6"/><path d="M38 45l-8-5v10zM38 65l-8-5v10zM122 45l8-5v10zM122 65l8-5v10z"/></svg>
+        <h3><span class="n">2</span> A circuit compares them</h3>
+        <p>The two browsers run a TapeOut circuit together on scrambled numbers.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true"><rect x="30" y="20" width="100" height="70"/><path d="M60 56l14 14 28-30" fill="none" stroke="#fff" stroke-width="7"/></svg>
+        <h3><span class="n">3</span> You both get one answer</h3>
+        <p>It fits, or it does not. That is all either of you learns.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true"><rect x="8" y="36" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3"/><rect x="61" y="36" width="38" height="38"/><rect x="114" y="36" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 55h15M99 55h15" stroke="currentColor" stroke-width="3"/><path d="M72 55l6 6 11-13" fill="none" stroke="#fff" stroke-width="4"/></svg>
+        <h3><span class="n">4</span> Keep it, if you want</h3>
+        <p>Both sign with a wallet. A fingerprint of the answer goes on X Layer.</p>
+      </li>
     </ol>
+    <div class="cta"><a class="btn" href="try.html">Check a deal now</a></div>
   </div></section>
 
+  <!-- who sees what -->
   <section class="band" id="learn"><div class="wrap">
-    <h2>What the other side learns about you.</h2>
-    <p class="intro">Ordinary haggling puts every offer on the table, including the ones that failed. This does not.</p>
-    <table class="learn">
-      <thead><tr><th scope="col"><span class="muted">Situation</span></th><th scope="col">Haggling in the open</th><th scope="col">Sealed Split</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">When you reach a deal</th><td data-label="Haggling in the open">They have seen every offer you made on the way.</td><td data-label="Sealed Split">They learn you accepted that one split.</td></tr>
-        <tr><th scope="row">When you do not</th><td data-label="Haggling in the open">They know how far you were willing to go, and so does the judge.</td><td data-label="Sealed Split">They learn there was no deal on this draw.</td></tr>
-        <tr><th scope="row">Whether bluffing helps</th><td data-label="Haggling in the open">Yes. The first number sets the price.</td><td data-label="Sealed Split">Not on a single attempt. Your ticks cannot move the draw.</td></tr>
-        <tr><th scope="row">How often it finds a deal</th><td data-label="Haggling in the open">Whenever one exists, if both keep conceding.</td><td data-label="Sealed Split">Less often. One draw can miss a split you would both have taken.</td></tr>
-      </tbody>
-    </table>
+    <h2>Who sees what.</h2>
+    <div class="board">
+      <div class="col">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="12"/><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Stays with you</h3>
+        <ul><li>Your numbers</li><li>Your yes or no</li><li>Which term was the problem, if you choose</li></ul>
+      </div>
+      <div class="col">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> The two of you see</h3>
+        <ul><li>The terms you are checking</li><li>The answer: fits, or does not</li><li>Each other's network address</li></ul>
+      </div>
+      <div class="col">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="14" y="8" width="8" height="8"/><path d="M10 12h4" stroke="currentColor" stroke-width="2.5"/></svg> Public on X Layer</h3>
+        <ul><li>The circuit, for anyone to read</li><li>If you sign: your two wallets, a time and a fingerprint</li><li>A payment, once a job is settled</li></ul>
+      </div>
+    </div>
   </div></section>
 
+  <!-- what people check -->
+  <section class="band" id="uses"><div class="wrap">
+    <h2>What people check.</h2>
+    <div class="cards">
+      <a class="card" href="try.html"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="26" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 40h44" stroke="currentColor" stroke-width="3"/></svg><b>A freelance project</b><span>Fee · deadline · upfront</span></a>
+      <a class="card" href="try.html"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="31" cy="24" r="11"/></svg><b>A token trade</b><span>Price · size · time to settle</span></a>
+      <a class="card" href="try.html"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="16" width="36" height="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 16v-6h12v6" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20" y="24" width="8" height="8"/></svg><b>A job offer</b><span>Salary · days off · remote days</span></a>
+      <a class="card" href="try.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 26l10 10 12-22" fill="none" stroke="currentColor" stroke-width="4"/><path d="M26 34l6 6 12-22" fill="none" stroke="currentColor" stroke-width="4"/></svg><b>Do we both want in?</b><span>Yes or no, each in private</span></a>
+      <a class="card" href="try.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12h32M8 24h32M8 36h20" stroke="currentColor" stroke-width="4"/></svg><b>Your own terms</b><span>Up to six, in your words</span></a>
+      <a class="card dark" href="app.html"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="12" width="26" height="12" fill="#fff"/><rect x="18" y="26" width="26" height="12" fill="#fff"/></svg><b>A split after a dispute</b><span>With real money in escrow</span></a>
+    </div>
+  </div></section>
+
+  <!-- what is on chain -->
   <section class="band" id="rule"><div class="wrap">
     <h2>TapeOut circuits can now keep secrets.</h2>
-    <p class="intro">Every input to a circuit on TapeOut is public, so until now a circuit could not be used for anything with a private number in it. This is the missing piece, and it works for any pure-logic circuit already on X Layer, not only ours.</p>
-    <div class="twocol">
-      <div>
-        <p class="lead">A TapeOut circuit is pure logic: public, permanent, and unable to call anything else. That is exactly what lets two browsers run it on scrambled inputs, a method called garbled circuits. One browser scrambles the circuit, the other runs it without seeing what anything means, and only the answer is unscrambled. An ordinary smart contract cannot be run this way.</p>
-        <dl class="fact">
-          <dt>On X Layer</dt><dd>Circuits 7, 8, 9 and 10 on processor <span class="addr">0xb00f…5971</span>: the settlement rule and three deal checks.</dd>
-          <dt>Checked against the chain</dt><dd>X Layer's own evaluation of the settlement circuit matches its specification on all 4,096 inputs.</dd>
-          <dt>Payment</dt><dd>Held in an escrow job. Paid only when both sides sign the same amounts.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>What it does not do</h3>
-        <ul class="plain">
-          <li>It does not hide the answer. Learning "yes" or "no" tells each of you something about the other.</li>
-          <li>It does not handle circuits with memory, or more than two people.</li>
-          <li>It does not guarantee a deal. One draw can miss a split you both wanted.</li>
-          <li>It does not force payment. After a match, each of you still approves the payout.</li>
-          <li>It does not hide the final amount. A settled payout is public on chain.</li>
-          <li>It has not been audited. Use small amounts.</li>
-        </ul>
-      </div>
+    <p class="intro">Until now every input to a circuit on TapeOut was public. This runs a circuit on numbers that stay private, and it works on other people's circuits too.</p>
+    <div class="chain" role="img" aria-label="On X Layer: circuits 7, 8, 9 and 10, an escrow, a settlement contract and a record contract.">
+      <div class="block"><small>Circuit 7</small><b>Settlement rule</b><span>39 gates</span></div>
+      <div class="block"><small>Circuit 8</small><b>Project or job check</b><span>789 gates</span></div>
+      <div class="block"><small>Circuit 9</small><b>Trade check</b><span>789 gates</span></div>
+      <div class="block"><small>Circuit 10</small><b>Both say yes</b><span>4 gates</span></div>
+      <div class="block ink"><small>Contract</small><b>Escrow</b><span>Holds the payment</span></div>
+      <div class="block ink"><small>Contract</small><b>Settlement</b><span>Pays what both signed</span></div>
+      <div class="block ink"><small>Contract</small><b>Record</b><span>Keeps the fingerprint</span></div>
     </div>
+    <p class="intro">Live on X Layer, on TapeOut processor <span class="addr">0xb00f…5971</span>. X Layer's own run of the settlement circuit matches its specification on all 4,096 inputs.</p>
   </div></section>
 
   <section class="band" id="questions"><div class="wrap">
-    <h2>Questions people ask first.</h2>
+    <h2>Good to know.</h2>
     <div class="faq">
-      <details><summary>Who is this for?</summary><p>Anyone building on TapeOut whose circuit needs an input that must stay private: a price limit, an offer, a yes or no. The first complete use is for buyers and providers who disagree about how much of a job was delivered. We have not yet tested demand with real customers.</p></details>
-      <details><summary>Which circuits work?</summary><p>Circuits made only of NAND gates. Circuits with memory (latches) or references to other circuits are refused, and the page says why. Two people take part, and you choose which inputs belong to whom.</p></details>
-      <details><summary>What keeps the inputs private?</summary><p>Garbled circuits, run by an open-source engine inside your two browsers, over a direct encrypted connection. There is no privacy network or middleman. It is unaudited, and because we serve the page, it does not protect you from us serving a tampered one.</p></details>
-      <details><summary>Is a deal guaranteed if our ticks overlap?</summary><p>No. One of the four splits is drawn. You get a deal only if you both ticked that one, even if you overlap on another. With fixed ticks, the chance is the number of splits you both ticked, divided by four.</p></details>
-      <details><summary>What does the other person learn?</summary><p>On a deal, that you accepted that one split. On no deal, only that this draw failed. Trying again on the same job reveals a little more each time, so the app warns you before a second attempt. It cannot stop someone retrying from another browser.</p></details>
-      <details><summary>Does a match move money automatically?</summary><p>No. After a match, each of you reviews the exact amounts and signs. Either of you can still say no. A settled payment is public on chain.</p></details>
-      <details><summary>What happens if we do not settle?</summary><p>Nothing changes. The money stays in escrow and the judge named when the job was opened can still decide it, all or nothing, exactly as before.</p></details>
-      <details><summary>Can I use it on an existing OKX task?</summary><p>Not as a drop-in for the live OKX marketplace. It works with escrow jobs that are set up to use our settlement contract from the start. We have not tested it against the live marketplace.</p></details>
+      <details><summary>Is a "yes" a contract?</summary><p>No. It tells you both that a deal is possible. If you sign it, the chain shows that your two wallets agreed on the same answer, and when.</p></details>
+      <details><summary>What can the other side still learn?</summary><p>The answer itself. A yes means their limit is on your side of yours. Checking again with new numbers tells them more, so agree to check once.</p></details>
+      <details><summary>What keeps the numbers private?</summary><p>A method called garbled circuits, run by an open-source engine inside your two browsers over a direct connection. No middleman. It is unaudited, and because we serve the page it does not protect you from us serving a tampered one.</p></details>
+      <details><summary>What does it not do?</summary><p>It works for two people, not a crowd. It does not verify that a number is true. It does not force anyone to pay. It handles circuits made of plain logic gates, not ones with memory.</p></details>
+      <details><summary>Settling a disputed job: how is that different?</summary><p>The payment is already in escrow. Each side privately ticks the splits it would accept, one split is drawn, and if both ticked it the escrow pays. If not, the judge named on the job decides as before.</p></details>
+      <details><summary>Can I use it on an existing OKX task?</summary><p>Not as a drop-in for the live OKX marketplace. It works with escrow jobs set up to use our settlement contract from the start.</p></details>
     </div>
   </div></section>
 
@@ -164,7 +205,7 @@
       <a class="btn" href="try.html">Check a deal</a>
       <a class="btn quiet" href="app.html">Settle a disputed job</a>
     </div>
-    <small>Sealed Split is an unaudited prototype built for the X Layer TapeOut Accelerate hackathon. If you do not settle, the judge named when the job was opened decides.</small>
+    <small>Sealed Split is an unaudited prototype built for the X Layer TapeOut Accelerate hackathon.</small>
   </div></section>
 </main>
 <dialog id="wallet-dialog" class="walletbox" aria-labelledby="wallet-dialog-title">

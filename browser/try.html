@@ -30,6 +30,10 @@ h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weig
 h2{font-size:19px;font-weight:700;margin-top:44px}
 .help{margin-top:16px;max-width:56ch;color:var(--graphite)}
 .minor{margin-top:22px;font-size:15px;color:var(--graphite);max-width:60ch}
+.mini{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:760px}
+.mini li{border-top:var(--rule);padding-top:12px;display:grid;gap:10px;font-size:15px}
+.mini svg{width:56px;height:40px}
+.mini b{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid var(--ink);font-size:13px;margin-right:6px}
 .minor:empty{display:none}
 .go{margin-top:30px;display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;border-radius:0}
@@ -111,6 +115,11 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
       <p class="count">No wallet. No money. About a minute.</p>
       <h1>Find out if you have a deal before anyone names a number.</h1>
       <p class="help">Each of you types your limits in private. A TapeOut circuit checks whether every term fits. You both learn the answer, not each other's numbers, so nobody gives away their position by going first.</p>
+      <ol class="mini" aria-label="How it works">
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="2" y="2" width="44" height="30" fill="none" stroke="currentColor" stroke-width="3"/><rect x="9" y="12" width="30" height="10"/></svg><span><b>1</b> You type your limits</span></li>
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="2" y="2" width="44" height="30" fill="none" stroke="currentColor" stroke-width="3"/><rect x="9" y="12" width="30" height="10"/><path d="M-6 17h8" stroke="currentColor" stroke-width="3"/></svg><span><b>2</b> They type theirs, by your link</span></li>
+        <li><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="2" y="2" width="44" height="30"/><path d="M15 17l7 7 12-14" fill="none" stroke="#fff" stroke-width="4"/></svg><span><b>3</b> You both see: fits, or not</span></li>
+      </ol>
       <h2>What are you checking?</h2>
       <div class="list" id="examples"></div>
       <div id="own-fields" hidden>

@@ -1,51 +1,28 @@
-// Landing-page illustration only. No wallet, RPC, private inputs or engine imports.
-// The provider's answer below is a fixed example and is visible in this source.
+// Landing page. No wallet, RPC, private inputs or engine imports.
 const $ = id => document.getElementById(id);
-const shares = [25, 50, 75, 100];
-const providerAccepts = [false, true, true, true];
-const sheet = $('demo-sheet'), draw = $('demo-draw'), reset = $('demo-reset'), reveal = $('demo-reveal');
-const inputs = [...sheet.querySelectorAll('input[data-i]')];
-const cell = i => sheet.querySelector(`[data-t="${i}"]`);
-const say = (title, copy) => { $('demo-title').textContent = title; $('demo-copy').textContent = copy; };
-function seal(i) {
-  const bar = document.createElement('span');
-  bar.className = 'seal'; bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', 'Sealed');
-  cell(i).replaceChildren(bar);
+
+// The picture at the top: you are the buyer, the seller's number is hidden in this page's memory.
+// It shows the idea only. The real check runs a circuit between two people's browsers.
+const range = $('play-range'), answer = $('play-answer'), chip = $('play-chip'), go = $('play-go');
+const money = n => '$' + n.toLocaleString('en-US');
+const pick = () => 400 + 50 * (globalThis.crypto?.getRandomValues ? crypto.getRandomValues(new Uint8Array(1))[0] % 29 : Math.floor(Math.random() * 29));
+let seller = pick();
+function show(kind, title, text) {
+  answer.className = 'answer' + (kind ? ' ' + kind : '');
+  answer.replaceChildren(Object.assign(document.createElement('strong'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: text }));
 }
-function show(i, text) {
-  const word = document.createElement('span');
-  word.className = 'shown'; word.textContent = text;
-  cell(i).replaceChildren(word);
-}
-function randomIndex() {
-  if (globalThis.crypto?.getRandomValues) return crypto.getRandomValues(new Uint8Array(1))[0] & 3;
-  return Math.floor(Math.random() * 4);
-}
-draw.addEventListener('click', () => {
-  const drawn = randomIndex(), deal = inputs[drawn].checked && providerAccepts[drawn];
-  for (const input of inputs) input.disabled = true;
-  if (deal) {
-    const bar = cell(drawn).querySelector('.seal');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    bar.classList.add('lift');
-    setTimeout(() => show(drawn, 'Accepted'), still ? 0 : 480);
-    say(`Deal. Provider gets ${shares[drawn]}%.`, 'You both ticked the split that was drawn. Every other answer stays sealed.');
-  } else {
-    say('No deal on this draw.', 'You are not told which split was drawn. Their ticks stay sealed, and so do yours.');
-  }
-  draw.disabled = true; reset.hidden = false; reveal.hidden = false;
+const waiting = () => show('', '?', 'Press the button. The circuit compares the two numbers without showing either.');
+range.addEventListener('input', () => { $('play-you').textContent = money(Number(range.value)); waiting(); });
+go.addEventListener('click', () => {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  go.disabled = true; chip.classList.add('busy'); show('', '…', 'The circuit is comparing two scrambled numbers.');
+  setTimeout(() => {
+    chip.classList.remove('busy'); go.disabled = false;
+    if (Number(range.value) >= seller) show('yes', 'They fit.', 'A deal is possible. You still do not know their number, and they do not know yours.');
+    else show('no', 'No fit.', 'Not at these numbers. Their limit stays sealed, and so does yours.');
+  }, still ? 0 : 700);
 });
-reveal.addEventListener('click', () => {
-  shares.forEach((_, i) => show(i, providerAccepts[i] ? 'Accepted' : 'Not accepted'));
-  $('demo-copy').textContent += ' Shown here only because this is a demo.';
-  reveal.hidden = true;
-});
-reset.addEventListener('click', () => {
-  shares.forEach((_, i) => seal(i));
-  for (const input of inputs) input.disabled = false;
-  say('Nothing drawn yet.', 'One split is picked at random. Your ticks cannot change which one.');
-  draw.disabled = false; reset.hidden = true; reveal.hidden = true;
-});
+$('play-new').addEventListener('click', () => { seller = pick(); waiting(); });
 
 // Connect wallet: only on a click, never on page load. The wallet is needed to settle a job that is
 // in escrow; checking a deal needs none. Nothing is stored and no transaction or signature is requested.
