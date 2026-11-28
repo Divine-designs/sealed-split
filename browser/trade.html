@@ -145,10 +145,10 @@ body[data-stage="terms"] .stage[data-s="terms"],body[data-stage="tick"] .stage[d
         <h2>What is being sold?</h2>
         <label class="field" for="sell-amount"><span>Amount</span><input id="sell-amount" inputmode="decimal" autocomplete="off" placeholder="0.01"></label>
         <label class="field" for="sell-token"><span>Token being sold</span><small>Its contract address on this network.</small><input id="sell-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
-        <p class="short" hidden><button class="linkish" type="button" data-fill="sell-token" data-token="WOKB">Use WOKB</button><button class="linkish" type="button" data-fill="sell-token" data-token="USDT">Use USD₮0</button></p>
+        <p class="short" data-fill="sell-token" hidden></p>
         <h2>Paid in which token, at which four prices?</h2>
         <label class="field" for="pay-token"><span>Token it is paid in</span><input id="pay-token" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
-        <p class="short" hidden><button class="linkish" type="button" data-fill="pay-token" data-token="USDT">Use USD₮0</button><button class="linkish" type="button" data-fill="pay-token" data-token="WOKB">Use WOKB</button></p>
+        <p class="short" data-fill="pay-token" hidden></p>
         <p class="fieldname">Four prices for the whole amount, lowest first</p>
         <div class="prices">
           <label class="field" for="price-0"><span>Price 1</span><input id="price-0" inputmode="decimal" autocomplete="off" placeholder="0.80"></label>

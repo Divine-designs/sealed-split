@@ -18,7 +18,18 @@ const say = text => { $('status').textContent = text; };
 const stage = name => { document.body.dataset.stage = name; window.scrollTo(0, 0); };
 const picked = name => document.querySelector(`input[name="${name}"]:checked`)?.value;
 const compiled = toBristol({ nIn: 12, nOut: 5, netlist: Uint8Array.from(netlistText.trim().slice(2).match(/../g), x => parseInt(x, 16)) });
-const TOKENS = { WOKB: '0xe538905cf8410324e03A5A23C1c177a474D59b2b', USDT: '0x779Ded0c9e1022225f8E0630b35a9b54bE713736' };
+// Tokens on X Layer this page treats as known. Each address was read back from the chain on 28 Nov 2026
+// and matches a published list (Circle for USDC; BitGo's X Layer token list for the others; Uniswap for WOKB).
+// More than one token on X Layer calls itself USDC or USDT, which is why the address is what counts.
+const WOKB = '0xe538905cf8410324e03A5A23C1c177a474D59b2b';
+const KNOWN = [
+  { label: 'WOKB', address: WOKB, what: 'wrapped OKB' },
+  { label: 'USD₮0', address: '0x779Ded0c9e1022225f8E0630b35a9b54bE713736', what: 'USD₮0, the main USDT on X Layer' },
+  { label: 'USDC', address: '0xB6CEceAB302E2E4948951eE7843FC24E92933061', what: 'USDC issued by Circle' },
+  { label: 'USDG', address: '0x4ae46a509F6b1D9056937BA4500cb143933D2dc8', what: 'USDG' },
+  { label: 'USDT (bridged)', address: '0x1E4a5963aBFD975d8c9021ce480b42188849D41d', what: 'the bridged USDT, a different token from USD₮0' },
+];
+const knownToken = address => KNOWN.find(t => t.address.toLowerCase() === address.toLowerCase());
 let config, role = 0, channel, peer, running = false, deal;   // deal: { terms, tokens } once the terms are fixed
 
 async function guarded(fn) {
@@ -43,8 +54,8 @@ async function tokenInfo(address) {
   if (typeof symbol !== 'string' || !symbol || !Number.isInteger(decimals) || decimals > 36) throw new Error(`${short(address)} does not answer like a token on this network.`);
   if (!plainSymbol(symbol)) throw new Error(`The token at ${address} gives itself a name this page will not show (spaces, hidden characters or a leading digit). That is a common trick. Do not trade it here.`);
   // Anyone can make a token with any name. Only an address on this short list is treated as known.
-  const known = config.chainId === 196n && Object.values(TOKENS).some(a => a.toLowerCase() === address.toLowerCase());
-  return { address, symbol, decimals, known };
+  const known = config.chainId === 196n ? knownToken(address) : undefined;
+  return { address, symbol, decimals, known: !!known, what: known?.what };
 }
 const amount = (units, token) => `${fromUnits(units, token.decimals)} ${token.symbol}`;
 const DROPPED = 'The connection dropped before the draw finished. The other person may already have seen the result, so count this as a used attempt.';
@@ -123,7 +134,11 @@ async function swapStep(link, level, party, mySide) {
   const mine = mySide === 'seller' ? { token: d.tokens.sell, units: d.terms.sellAmount } : { token: d.tokens.pay, units: d.terms.prices[level] };
   const theirs = mySide === 'seller' ? { token: d.tokens.pay, units: d.terms.prices[level] } : { token: d.tokens.sell, units: d.terms.sellAmount };
   const state = { salt: null, deadline: null, saltRefused: false, me: null, them: null, mySig: null, theirSig: null, badSig: false, sentAt: 0, done: false, cancelled: false,
-    myBalance: null, myAllowance: null, theirBalance: null, theirAllowance: null, watching: false, offset: 0 };
+    myBalance: null, myAllowance: null, theirBalance: null, theirAllowance: null, native: null, watching: false, offset: 0 };
+  // Someone selling WOKB may hold plain OKB instead. Wrapping is one for one, and only what the trade is short of.
+  const wraps = config.chainId === 196n && mine.token.address.toLowerCase() === WOKB.toLowerCase(), GAS_KEPT = 300000000000000n;
+  const shortfall = () => state.myBalance !== null && state.myBalance < BigInt(mine.units) ? BigInt(mine.units) - state.myBalance : 0n;
+  const canWrap = () => wraps && shortfall() > 0n && state.native !== null && state.native >= shortfall() + GAS_KEPT;
   // Time is the chain's, not this computer's, so a wrong clock on either side cannot break the time limit.
   // (A local test chain only moves its clock when a transaction arrives, so there it is used only if ahead.)
   const now = () => Math.floor(Date.now() / 1000) + state.offset;
@@ -156,9 +171,9 @@ async function swapStep(link, level, party, mySide) {
     setRow('swap-their-sig', !!state.theirSig, state.theirSig ? 'Signed, checked' : 'Not yet');
     setRow('swap-done', state.done, state.done ? 'Done' : state.cancelled ? 'Cancelled' : onItsWay ? 'Sent, waiting' : 'Not yet');
     put('swap-my-allow-label', `You allow the swap to take ${amount(mine.units, mine.token)}`); put('swap-their-allow-label', `They allow the swap to take ${amount(theirs.units, theirs.token)}`);
-    const next = over ? '' : !state.me ? 'connect' : !both ? 'wait' : !iAllow ? 'allow' : !state.mySig ? 'sign' : !ready ? 'wait-sig' : !theyAllow ? 'wait-allow' : onItsWay ? 'wait-chain' : 'swap';
+    const next = over ? '' : !state.me ? 'connect' : !both ? 'wait' : state.myBalance === null ? 'wait-read' : canWrap() ? 'wrap' : !iAllow ? 'allow' : !state.mySig ? 'sign' : !ready ? 'wait-sig' : !theyAllow ? 'wait-allow' : onItsWay ? 'wait-chain' : 'swap';
     const go = $('swap-go'); go.hidden = !next; go.dataset.next = next; go.disabled = next.startsWith('wait');
-    put('swap-go', { connect: 'Connect my wallet', wait: 'Waiting for their wallet', allow: `Allow ${amount(mine.units, mine.token)}`, sign: 'Sign the trade', 'wait-sig': 'Waiting for their signature', 'wait-allow': 'Waiting for them to allow their side', 'wait-chain': 'Sent, waiting for the chain', swap: 'Swap now' }[next] ?? '');
+    put('swap-go', { connect: 'Connect my wallet', wait: 'Waiting for their wallet', 'wait-read': 'Reading your wallet', wrap: `Wrap ${fromUnits(shortfall().toString(), 18)} OKB into WOKB`, allow: `Allow ${amount(mine.units, mine.token)}`, sign: 'Sign the trade', 'wait-sig': 'Waiting for their signature', 'wait-allow': 'Waiting for them to allow their side', 'wait-chain': 'Sent, waiting for the chain', swap: 'Swap now' }[next] ?? '');
     $('swap-cancel').hidden = !live();
     const left = link.closed && !ready && !over ? ' The other person has left this page.' : '';
     put('swap-note', state.done ? `Swapped on ${chainName}. You gave ${amount(mine.units, mine.token)} and received ${amount(theirs.units, theirs.token)}.`
@@ -166,6 +181,7 @@ async function swapStep(link, level, party, mySide) {
       : expired() ? 'This trade ran out of time. Nothing moved, and the signatures no longer work. Start another trade.'
       : state.saltRefused ? 'The other page proposed a time limit this page does not accept. Start another trade.'
       : state.badSig ? 'Their signature does not match this trade. Ask them to sign again.' + left
+      : next === 'wrap' ? `Your wallet holds OKB, and the swap needs WOKB, its wrapped form. Wrapping is one for one, and WOKB can be turned back into OKB at any time. This wraps only the ${fromUnits(shortfall().toString(), 18)} this trade is short of.`
       : next === 'allow' ? `This lets the swap contract move up to ${amount(mine.units, mine.token)} from your wallet, and only inside a trade you have signed.`
       : next === 'sign' ? `You are about to sign the trade shown above. Once you sign, they can complete it without you until ${until()}, unless you cancel it.`
       : next === 'wait-sig' || next === 'wait-allow' ? `You have signed. Until ${until()} they can complete this trade without you. You can cancel it below.` + left
@@ -175,6 +191,7 @@ async function swapStep(link, level, party, mySide) {
   const refresh = async () => {
     try {
       await clock();
+      if (state.me && wraps) state.native = BigInt(await chainRead(config, 'eth_getBalance', [state.me, 'latest']));
       if (state.me) { state.myBalance = await big(mine.token.address, tokenCall('balanceOf', [state.me]), 'balanceOf'); state.myAllowance = await big(mine.token.address, tokenCall('allowance', [state.me, config.swap]), 'allowance'); }
       if (state.them) { state.theirBalance = await big(theirs.token.address, tokenCall('balanceOf', [state.them]), 'balanceOf'); state.theirAllowance = await big(theirs.token.address, tokenCall('allowance', [state.them, config.swap]), 'allowance'); }
       if (state.me && state.them && state.salt && !state.done && !state.cancelled) {
@@ -216,6 +233,12 @@ async function swapStep(link, level, party, mySide) {
     if (state.me.toLowerCase() === state.them.toLowerCase()) throw new Error('The two of you must use different wallets.');
     await sameAccount(w); await refresh();
     if (expired()) throw new Error('This trade ran out of time. Start another trade.');
+    if (next === 'wrap') {
+      if (!canWrap()) return;
+      say('Confirm in your wallet. This turns OKB into the same amount of WOKB, in your own wallet.');
+      if (await send(w, { from: state.me, to: WOKB, value: '0x' + shortfall().toString(16), data: '0xd0e30db0' }, () => shortfall() === 0n)) say('Wrapped.');
+      return;
+    }
     if (next === 'allow') {
       if (state.myBalance < BigInt(mine.units)) throw new Error(`Your wallet holds ${amount(state.myBalance.toString(), mine.token)}, less than the ${amount(mine.units, mine.token)} this trade needs.`);
       if (state.myAllowance >= BigInt(mine.units)) return;
@@ -261,7 +284,7 @@ async function fixTerms(raw) {
   return { terms, tokens: { sell, pay } };
 }
 function summary(prefix, d, mySide) {
-  const listing = t => t.known ? 'On this site\u2019s short list of known tokens' : 'Not on this site\u2019s list of known tokens';
+  const listing = t => t.known ? `On this site\u2019s short list of known tokens: ${t.what}` : 'Not on this site\u2019s list of known tokens';
   $(prefix + '-sum').replaceChildren(...[[mySide === 'seller' ? 'You sell' : 'You buy', amount(d.terms.sellAmount, d.tokens.sell)], [`${d.tokens.sell.symbol} contract`, d.tokens.sell.address, listing(d.tokens.sell)],
     [mySide === 'seller' ? 'You are paid in' : 'You pay in', d.tokens.pay.symbol], [`${d.tokens.pay.symbol} contract`, d.tokens.pay.address, listing(d.tokens.pay)]]
     .map(([k, v, small]) => { const row = make('div'), dd = make('dd', '', v); if (small) dd.append(make('small', '', small)); row.append(make('dt', '', k), dd); return row; }));
@@ -272,8 +295,8 @@ function summary(prefix, d, mySide) {
 async function start() {
   try { config = await loadSiteDeployment(location.href); } catch { config = null; }
   if (!config?.swap) { $('off').hidden = false; $('terms-form').hidden = true; stage('terms'); say('Trading is not switched on for this site.'); return; }
-  for (const row of document.querySelectorAll('.short')) row.hidden = config.chainId !== 196n;
-  for (const button of document.querySelectorAll('[data-fill]')) button.onclick = () => { $(button.dataset.fill).value = TOKENS[button.dataset.token]; };
+  for (const row of document.querySelectorAll('.short')) { row.hidden = config.chainId !== 196n;
+    row.replaceChildren(...KNOWN.map(t => { const b = make('button', 'linkish', `Use ${t.label}`); b.type = 'button'; b.title = t.address; b.onclick = () => { $(row.dataset.fill).value = t.address; }; return b; })); }
   $('next').onclick = () => guarded(async () => {
     say('Reading the two tokens from the chain.');
     const sell = await tokenInfo($('sell-token').value.trim()), pay = await tokenInfo($('pay-token').value.trim());
