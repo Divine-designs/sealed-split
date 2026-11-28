@@ -39,6 +39,18 @@ button{font:inherit;color:inherit}
 .top nav{display:flex;gap:28px;align-items:center;font-size:16px}
 .top nav a{text-decoration:none}
 .top nav a:not(.btn):hover{text-decoration:underline;text-underline-offset:4px}
+.walletbox{border:var(--rule);border-radius:0;padding:28px;width:min(460px,calc(100vw - 32px));color:var(--ink);background:var(--paper)}
+.walletbox::backdrop{background:rgba(0,0,0,.62)}
+.walletbox h2{font-size:24px;letter-spacing:-.02em}
+.walletbox .muted{margin-top:8px;font-size:15px}
+.walletbox ul{list-style:none;margin:22px 0 0;padding:0;border-top:var(--rule)}
+.walletbox li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--mist)}
+.walletbox li b{font-size:18px}
+.walletbox li small{display:block;font-size:13px;color:var(--graphite);font-weight:400}
+.walletbox li .btn{min-height:44px;padding:0 18px;font-size:15px}
+.walletbox .fine{margin-top:14px;font-size:14px;color:var(--graphite)}
+.walletbox .fine:empty{display:none}
+.walletbox > .btn{margin-top:18px}
 .walletnote{margin:0;padding:12px 0;border-bottom:1px solid var(--mist);font-size:15px}
 .hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);padding:clamp(40px,5.5vw,76px) 0 clamp(56px,8vw,104px);align-items:start}
 .hero h1{font-size:clamp(42px,5.2vw,72px);line-height:.96;letter-spacing:-.04em;font-weight:700;max-width:13.5ch}

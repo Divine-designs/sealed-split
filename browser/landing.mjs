@@ -55,16 +55,45 @@ function note(text, link) {
   if (link) { const a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; walletNote.append(' ', a); }
   walletNote.hidden = false;
 }
-walletButton.addEventListener('click', async () => {
-  const provider = window.ethereum ?? window.okxwallet;
-  if (!provider?.request) { note('No wallet was found in this browser. Install OKX Wallet or MetaMask to settle a job. Checking a deal needs no wallet.', ['try.html', 'Check a deal']); return; }
-  walletButton.disabled = true;
+// A browser can hold several wallets (Brave's own next to OKX Wallet). They announce themselves by
+// EIP-6963; prefer OKX Wallet, then MetaMask, and say which one was used.
+const announced = new Map();
+window.addEventListener('eip6963:announceProvider', event => { const d = event.detail; if (d?.provider?.request && typeof d.info?.name === 'string') announced.set(String(d.info.rdns || d.info.name), { name: d.info.name.slice(0, 40), rdns: String(d.info.rdns || ''), provider: d.provider }); });
+try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch { /* older browser */ }
+function installed() {
+  const list = [...announced.values()], order = ['com.okex.wallet', 'io.metamask'], rank = w => { const i = order.indexOf(w.rdns); return i < 0 ? 2 : i; };
+  if (window.okxwallet?.request && !list.some(w => w.rdns === 'com.okex.wallet' || w.provider === window.okxwallet)) list.push({ name: 'OKX Wallet', rdns: 'com.okex.wallet', provider: window.okxwallet });
+  if (window.ethereum?.request && !list.length) list.push({ name: 'your browser wallet', rdns: '', provider: window.ethereum });
+  return list.sort((a, b) => rank(a) - rank(b));
+}
+// The list a person chooses from: every wallet found in this browser, then the two we suggest if
+// they are not installed. Clicking a found wallet asks that wallet, and only that one, to connect.
+const dialog = $('wallet-dialog'), walletList = $('wallet-list'), dialogNote = $('wallet-dialog-note');
+const suggested = [['com.okex.wallet', 'OKX Wallet', 'https://web3.okx.com/'], ['io.metamask', 'MetaMask', 'https://metamask.io/download/']];
+function row(name, detail, control) {
+  const li = document.createElement('li'), label = document.createElement('span'), strong = document.createElement('b'), small = document.createElement('small');
+  strong.textContent = name; small.textContent = detail; label.append(strong, small); li.append(label, control); return li;
+}
+async function connectWith(choice) {
+  dialogNote.textContent = `Asking ${choice.name} to connect. Look for its window.`;
   try {
-    const accounts = await provider.request({ method: 'eth_requestAccounts' }), address = String(accounts?.[0] ?? '');
+    const accounts = await choice.provider.request({ method: 'eth_requestAccounts' }), address = String(accounts?.[0] ?? '');
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('No account');
-    walletButton.textContent = address.slice(0, 6) + '…' + address.slice(-4); walletButton.title = address;
-    note('Wallet connected. You need it only to settle a job whose payment is in escrow.', ['app.html', 'Open the settlement app']);
+    walletButton.textContent = address.slice(0, 6) + '…' + address.slice(-4); walletButton.title = `${choice.name}: ${address}`;
+    note(`Connected with ${choice.name}. You need a wallet only to settle a job whose payment is in escrow, or to sign a result.`, ['app.html', 'Open the settlement app']);
+    dialogNote.textContent = ''; dialog.close();
   } catch (error) {
-    note(error?.code === 4001 ? 'You declined the connection. Nothing was shared.' : 'The wallet did not connect. Try again.');
-  } finally { walletButton.disabled = false; }
-});
+    dialogNote.textContent = error?.code === 4001 ? 'You declined the connection. Nothing was shared.' : error?.code === -32002 ? `${choice.name} already has a request waiting. Open the wallet and answer it.`
+      : `${choice.name} did not connect${error?.message ? ': ' + String(error.message).slice(0, 120) : ''}. Unlock the wallet and try again.`;
+  }
+}
+function openWalletList() {
+  const found = installed();
+  walletList.replaceChildren(...found.map(w => { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Connect'; b.addEventListener('click', () => connectWith(w)); return row(w.name, 'Found in this browser', b); }),
+    ...suggested.filter(([rdns]) => !found.some(w => w.rdns === rdns)).map(([, name, url]) => { const a = document.createElement('a'); a.className = 'btn quiet'; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Install'; return row(name, 'Not installed in this browser', a); }));
+  dialogNote.textContent = found.length ? '' : 'No wallet was found in this browser. Install one, reload this page, and it will appear here.';
+  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+}
+$('wallet-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+walletButton.addEventListener('click', openWalletList);

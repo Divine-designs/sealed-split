@@ -251,6 +251,8 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     <button id="connect" class="btn" disabled>Connect wallet</button>
     <button id="load-site" class="btn quiet">Check the network again</button>
   </div>
+  <label class="field" id="wallet-choice-row" for="wallet-choice" hidden><span>Wallet</span><small>The wallets found in this browser. Connect uses the one shown.</small><select id="wallet-choice"></select></label>
+  <p class="notice" id="wallet-none" hidden>No wallet was found in this browser. Install <a href="https://web3.okx.com/" target="_blank" rel="noopener noreferrer">OKX Wallet</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, then reload this page. On a phone, open this site inside your wallet app's own browser.</p>
   <p id="setup-summary" class="minor">Network not checked.</p>
   <details class="adv"><summary>Advanced setup</summary>
     <p>Operators can check a different set of contracts here. Most people never need this. Checking does not connect your wallet or send a transaction.</p>

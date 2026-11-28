@@ -14,6 +14,7 @@ import { createWalletGateway } from './wallet.mjs';
 import { loadSiteDeployment } from './site-config.mjs';
 import { parseInviteLink, checkInviteService, openInviteChannel } from './invite-channel.mjs';
 import { prepareExpiredRecovery } from '../src/refund-recovery.mjs';
+import { watchWallets, wallets, walletById } from './wallet-pick.mjs';
 import netlistText from '../artifacts/claude-posted-price-4.tapnet.hex';
 const $=id=>document.getElementById(id), now=()=>BigInt(Math.floor(Date.now()/1000));
 const compiled=toBristol({nIn:12,nOut:5,netlist:hexToBytes(netlistText.trim())});
@@ -171,12 +172,22 @@ $('connect').onclick=()=>action(async()=>{
   if(!config) throw new Error('Check a deployment first');
   wallet?.close();stopSession();loaded=undefined;
   clearTimeout(deadlineTimer);$('recovery-panel').hidden=true;$('job-expiry').textContent='';
-  wallet=createWalletGateway(window.ethereum??window.okxwallet,config,invalidateWallet);
-  const addr=await wallet.connect();$('connection').textContent='Wallet: '+addr+'\nChain ID: '+config.chainId;
+  listWallets();const choice=walletById($('wallet-choice').value,window);
+  if(!choice) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask, then reload this page.');
+  wallet=createWalletGateway(choice.provider,config,invalidateWallet);
+  const addr=await wallet.connect();$('connection').textContent='Wallet: '+addr+'\nChain ID: '+config.chainId+'\nUsing: '+choice.name;
   $('connected').disabled=false;$('negotiation').hidden=true;$('budget-panel').hidden=true;$('fund-panel').hidden=true;
   status('Wallet connected. Load an existing job or open one as the buyer.');
   if(sharedInvite)await loadSharedInvitation();
 });
+// Several wallets in one browser: list them so the person can say which one to use.
+function listWallets() {
+  const list=wallets(window), box=$('wallet-choice'), keep=box.value;
+  box.replaceChildren(...list.map(w=>{const option=document.createElement('option');option.value=w.id;option.textContent=w.name;return option;}));
+  if(list.some(w=>w.id===keep))box.value=keep;else if(list[0])box.value=list[0].id;
+  $('wallet-choice-row').hidden=list.length<1;$('wallet-none').hidden=list.length>0;
+}
+watchWallets(window);setTimeout(listWallets,300);
 $('load-job').onclick=()=>action(async()=>{stopSession();await refreshJob(uintInput($('job-id').value.trim()));status('Job refreshed from chain.');});
 $('create-job').onclick=()=>action(async()=>{
   const provider=getAddress($('new-provider').value.trim()), hours=uintInput($('expiry-hours').value);

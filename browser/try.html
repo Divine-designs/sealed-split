@@ -52,7 +52,7 @@ body[aria-busy="true"] main button{cursor:progress;opacity:.5}
 .fieldname{margin-top:22px}
 .field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
 .field>small.rule,p.rule{margin-top:8px;font-size:14px;color:var(--graphite);max-width:520px}
-.field input,.field textarea{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.field input,.field textarea,.field select{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
 .field textarea{padding:12px 14px;font:12px/1.5 var(--mono);resize:vertical}
 #keep{margin-top:10px}
 #keep .help{max-width:62ch}
@@ -212,6 +212,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
           <li id="keep-theirs"><span>Their signature</span><span class="m">Not yet</span></li>
           <li id="keep-chain"><span>Fingerprint on chain</span><span class="m">Not yet</span></li>
         </ul>
+        <label class="field" id="keep-wallet-row" for="keep-wallet" hidden><span>Which wallet?</span><small>This browser has more than one.</small><select id="keep-wallet"></select></label>
         <div class="go"><button class="btn" id="keep-sign" type="button">Connect my wallet</button><button class="btn" id="keep-send" type="button" hidden>Put the fingerprint on chain</button></div>
         <p class="minor" id="keep-note"></p>
         <div id="keep-proof" hidden>

@@ -10,6 +10,7 @@ import { encodeFrames, decodeFrame } from './peer-wire.mjs';
 import { parseInviteLink, openInviteChannel, checkInviteService } from './invite-channel.mjs';
 import { PUBLIC_STUN } from './connection-config.mjs';
 import { loadSiteDeployment } from './site-config.mjs';
+import { watchWallets, wallets, walletById } from './wallet-pick.mjs';
 import { circuitHash, termsHash, receiptHash, receiptTypedData, signedBy, recordCall, lookupCall, readLookup, makeProof, checkProofShape } from '../src/deal-record.mjs';
 
 const $ = id => document.getElementById(id);
@@ -290,7 +291,10 @@ async function keepRecord(link, d, output, party) {
   const config = await siteConfig(); if (!config || peer !== link) return;
   const chainName = config.chainId === 196n ? 'X Layer' : 'the test chain';
   const state = { salt: null, deadline: null, mine: null, theirs: null, mySig: null, theirSig: null, badSig: false, sent: false, done: false, polling: false };
-  const wallet = () => { const w = window.ethereum ?? window.okxwallet; if (!w?.request) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask to sign the record.'); return w; };
+  const listed = () => { const list = wallets(window), box = $('keep-wallet'), keep = box.value;
+    box.replaceChildren(...list.map(w => { const option = make('option', '', w.name); option.value = w.id; return option; }));
+    if (list.some(w => w.id === keep)) box.value = keep; $('keep-wallet-row').hidden = list.length < 2 || !!state.mine; return list; };
+  const wallet = () => { listed(); const w = walletById($('keep-wallet').value, window); if (!w) throw new Error('No wallet was found in this browser. Install OKX Wallet or MetaMask to sign the record.'); return w.provider; };
   const pair = () => party === 0 ? [state.mine, state.theirs] : [state.theirs, state.mine];
   const receipt = () => receiptHash({ circuit: circuitHash(d.circuit), terms: termsHash(d.what), output, salt: state.salt });
   const typed = () => { const [first, second] = pair(); return receiptTypedData({ chainId: config.chainId, contract: config.record, receipt: receipt(), first, second, deadline: state.deadline }); };
@@ -359,7 +363,7 @@ async function keepRecord(link, d, output, party) {
     if (!state.done) throw new Error('The transaction has not confirmed yet. Keep this page open and press the button again in a moment.');
     say('Recorded.');
   });
-  $('keep-proof').hidden = true; $('keep').hidden = false; link.onNote(); paint();
+  $('keep-proof').hidden = true; $('keep').hidden = false; listed(); link.onNote(); paint();
 }
 // Anyone holding a record file can check it: rebuild the circuit from the terms, recompute the
 // fingerprint, and look it up on chain under the two wallets the file names.
@@ -464,4 +468,4 @@ function start() {
     $('join-go').onclick = () => guarded(() => guestRun(d));
   }); else stage('pick');
 }
-if (globalThis.document) start();
+if (globalThis.document) { watchWallets(window); start(); }
