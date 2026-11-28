@@ -21,13 +21,19 @@ Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 | "Do we both want to go ahead?" | circuit **10**: 4 gates, 2 inputs, 1 output |
 | Escrow (OKX's ERC-8183 source, our instance) | `0xB2Db91F46db518BEE0a66489A72a5EdD81247a5c` |
 | Settlement contract | `0x4C77fcA933B1805CF4BAC90507caFa5fe5C2Cc34` |
-| Record contract | `0xF67151f227625C8d190cF4b50Cb06184EA635D36` |
+| Record contract | `0x57Bad500C5252a25CE4948c72919765892c148B6` |
+| Swap contract (token trade) | `0x4EE1A567c4a7fd37b4D04628127A86f2330291Ae`: no owner, no fee, holds no tokens |
 | Payment token allowed in the escrow | USD₮0 `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
 
-Deployed in blocks 77,129,356 to 77,129,436 by `0x17930A854237d72B95d313a2310bF28caAD37119`; every transaction hash is in
+Deployed in blocks 77,129,356 to 77,129,436 by `0x17930A854237d72B95d313a2310bF28caAD37119`, with the swap contract and the
+current record contract added in blocks 77,137,319 and 77,137,324; every transaction hash is in
 `deployments/transactions.txt`, and the file the site serves is `deployments/xlayer.json`. After deployment each circuit
 was read back from the chain and matched its file byte for byte, and X Layer's own `eval` of circuit 7 matched the
-specification on all 4,096 inputs (`node scripts/check-xlayer-circuit.mjs` repeats this, read-only).
+specification on all 4,096 inputs. `npm run verify` repeats all of this, read-only and without a wallet, and also compares
+each contract's deployed code with this repository's build: 22 of 22 checks passed on 28 November.
+
+The first record contract, `0xF67151f227625C8d190cF4b50Cb06184EA635D36`, is still on chain and no longer used: it refused
+a person's own signature when their account carries code (EIP-7702). Nothing was ever recorded in it.
 
 Things to know about this deployment: the deploying address owns the escrow (which is upgradeable by its owner),
 receives the 1% platform fee and the 1% judge's fee, and is the judge on jobs opened through the app. That is fine

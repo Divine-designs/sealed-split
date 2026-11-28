@@ -1,7 +1,7 @@
 {
   "status": "Landing page built; visual browser verification pending",
-  "htmlBytes": 38502,
-  "htmlSha256": "0ff11df1c3d1f412433366b5259521dc968af97c1aae873b23192cf2abcda14d",
+  "htmlBytes": 38630,
+  "htmlSha256": "9dc87018ef9b6caf8ae517b384ade9611c85f7e3f9f3dd974df22ea7ffaeafcb",
   "browserExecuted": false,
   "walletCodeBundled": false,
   "externalRuntimeRequests": false
