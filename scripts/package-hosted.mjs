@@ -6,10 +6,9 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const output=path.join(root,'build/hosted-release');
 const files=[
-  'build/browser/index.html','build/browser/app.html','build/browser/assets/common-ground.png',
-  'build/browser/assets/instrument-sans-latin.woff2','build/browser/assets/FONT-LICENSE.txt',
+  'build/browser/index.html','build/browser/app.html','build/browser/assets/mark.svg',
   'server/site.mjs','server/http-service.mjs','server/mailbox.mjs','src/deployment.mjs',
-  'scripts/serve-hosted.mjs','package-lock.json',
+  'scripts/serve-hosted.mjs',
 ];
 // Reject stale or mismatched browser artifacts before making a release candidate.
 for(const [file,report] of [['app.html','app-browser-build.json'],['index.html','landing-browser-build.json']]){
@@ -23,6 +22,12 @@ for(const file of files){
   const target=path.join(output,file);await mkdir(path.dirname(target),{recursive:true});await copyFile(path.join(root,file),target);
   hashes[file]=createHash('sha256').update(await readFile(target)).digest('hex');
 }
+// The release installs runtime dependencies only, so its lockfile drops the build tools.
+const lock=JSON.parse(await readFile(path.join(root,'package-lock.json'),'utf8'));
+delete lock.packages[''].devDependencies;
+for(const [name,entry] of Object.entries(lock.packages))if(entry.dev)delete lock.packages[name];
+const lockText=JSON.stringify(lock,null,2)+'\n';await writeFile(path.join(output,'package-lock.json'),lockText);
+hashes['package-lock.json']=createHash('sha256').update(lockText).digest('hex');
 const source=JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
 const pkg={name:source.name,private:true,type:'module',scripts:{start:'node scripts/serve-hosted.mjs'},engines:source.engines,dependencies:source.dependencies};
 const packageText=JSON.stringify(pkg,null,2)+'\n';await writeFile(path.join(output,'package.json'),packageText);

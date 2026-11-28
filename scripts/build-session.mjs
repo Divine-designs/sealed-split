@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 const root = new URL('../', import.meta.url);
-const esbuild = await import(pathToFileURL(process.env.ESBUILD_MODULE ?? '/Users/you/Desktop/another-workspace/node_modules/esbuild/lib/main.js'));
+const esbuild = await import(process.env.ESBUILD_MODULE ? pathToFileURL(process.env.ESBUILD_MODULE) : 'esbuild');
 const result = await esbuild.build({ absWorkingDir: root.pathname, entryPoints: ['src/session.mjs'],
   bundle: true, write: false, platform: 'browser', format: 'esm', target: 'es2022', legalComments: 'inline' });
 const source = result.outputFiles[0].text;

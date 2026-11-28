@@ -15,7 +15,7 @@ const config=hostedConfiguration({origin,deployment});
 async function setup(options={}) {
   const root=await mkdtemp(path.join(tmpdir(),'sealed-host-'));
   await mkdir(path.join(root,'assets'));
-  for(const f of ['index.html','app.html','assets/common-ground.png','assets/instrument-sans-latin.woff2','assets/FONT-LICENSE.txt'])await writeFile(path.join(root,f),f);
+  for(const f of ['index.html','app.html','assets/mark.svg'])await writeFile(path.join(root,f),f);
   const handle=await createHostedSite({config,root,...options});
   return {root,handle,close:()=>rm(root,{recursive:true,force:true}),fetcher:async(url,init={})=>{
     const headers=new Headers(init.headers);headers.set('host',new URL(origin).host);headers.set('origin',origin);
@@ -38,6 +38,8 @@ test('hosted assets and health expose only the release allowlist with safe respo
     const page=await site.fetcher(origin+'/app.html');assert.equal(page.headers.get('x-frame-options'),'DENY');assert.equal(page.headers.get('referrer-policy'),'no-referrer');
     assert.equal(await page.text(),'app.html');
     assert.equal(await (await site.fetcher(origin+'/app.html',{method:'HEAD'})).text(),'');
+    const icon=await site.fetcher(origin+'/assets/mark.svg');assert.equal(icon.status,200);assert.equal(icon.headers.get('content-type'),'image/svg+xml');assert.equal(icon.headers.get('x-content-type-options'),'nosniff');
+    assert.equal((await site.fetcher(origin+'/assets/common-ground.png')).status,404);
     for(const target of ['/engine.html','/participant.html','/session.js','/.env','/package.json','/%2e%2e/server/site.mjs'])
       assert.equal((await site.fetcher(origin+target)).status,404);
     assert.equal((await site.fetcher(origin+'/app.html?rpc=evil')).status,400);

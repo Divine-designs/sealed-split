@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { FakeRTC } from './fixtures/fake-rtc.mjs';
-const esbuild=await import(pathToFileURL(process.env.ESBUILD_MODULE??'/Users/you/Desktop/another-workspace/node_modules/esbuild/lib/main.js'));
+const esbuild=await import(process.env.ESBUILD_MODULE ? pathToFileURL(process.env.ESBUILD_MODULE) : 'esbuild');
 const root=new URL('../',import.meta.url);
 const compiled=await esbuild.build({absWorkingDir:root.pathname,entryPoints:['browser/participant.mjs'],bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',loader:{'.hex':'text'}});
 const html=await readFile(new URL('browser/participant.html',root),'utf8');

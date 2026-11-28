@@ -17,11 +17,9 @@ export function hostedConfiguration({origin,deployment,port='8080',host='127.0.0
 
 const assets=new Map([
   ['/','index.html'],['/index.html','index.html'],['/app.html','app.html'],
-  ['/assets/common-ground.png','assets/common-ground.png'],
-  ['/assets/instrument-sans-latin.woff2','assets/instrument-sans-latin.woff2'],
-  ['/assets/FONT-LICENSE.txt','assets/FONT-LICENSE.txt'],
+  ['/assets/mark.svg','assets/mark.svg'],
 ]);
-const mime={'.html':'text/html; charset=utf-8','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
+const mime={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml'};
 const headers={'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff',
   'x-frame-options':'DENY','permissions-policy':'camera=(), microphone=(), geolocation=()'};
 function response(body,status=200,type='text/plain; charset=utf-8',extra={}) {

@@ -13,7 +13,7 @@ import {FakeRTC} from './fixtures/fake-rtc.mjs';
 import {createMailbox} from '../server/mailbox.mjs';
 import {NodeWebWorker} from '../scripts/node-webworker-shim.mjs';
 const root=new URL('../',import.meta.url);
-const esbuild=await import(pathToFileURL(process.env.ESBUILD_MODULE??'/Users/you/Desktop/another-workspace/node_modules/esbuild/lib/main.js'));
+const esbuild=await import(process.env.ESBUILD_MODULE ? pathToFileURL(process.env.ESBUILD_MODULE) : 'esbuild');
 const source=await readFile(new URL('browser/app.mjs',root),'utf8');
 assert.ok(source.includes('createPublicClient, '));
 const compiled=await esbuild.build({absWorkingDir:root.pathname,entryPoints:['browser/app.mjs'],bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',loader:{'.hex':'text'},

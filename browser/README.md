@@ -8,12 +8,13 @@ receives only its own private inputs.
 ## Build and run
 
 ```sh
+npm ci
 npm run browser:prepare
-ESBUILD_MODULE=/absolute/path/to/esbuild/lib/main.js npm run browser:build
+npm run browser:build
 ```
 
-The current machine's default build tool is the already-installed esbuild 0.27.7
-in `/Users/you/Desktop/another-workspace/node_modules`; no files in that project are changed.
+The build uses the project's own pinned esbuild 0.27.7 (a dev dependency). Set
+`ESBUILD_MODULE=/absolute/path/to/esbuild/lib/main.js` to use another copy.
 The backend needs no npm install script or Emscripten installation for this check.
 Preparation verifies the pinned published package and worker hashes; this is not
 a reproducible build of the WebAssembly from C++ source.

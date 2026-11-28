@@ -8,9 +8,9 @@ for (const [name, expected] of Object.entries(lock.files)) {
   const data = await readFile(new URL('.research/browser-deps/node_modules/emp-wasm/' + name, root));
   if (createHash('sha256').update(data).digest('hex') !== expected) throw new Error('Pinned backend modified: ' + name);
 }
-// Use an installed build tool without changing another project's dependencies.
-const modulePath = process.env.ESBUILD_MODULE ?? '/Users/you/Desktop/another-workspace/node_modules/esbuild/lib/main.js';
-const esbuild = await import(pathToFileURL(modulePath));
+// The project's own pinned esbuild; ESBUILD_MODULE can point at another copy.
+const modulePath = process.env.ESBUILD_MODULE;
+const esbuild = await import(modulePath ? pathToFileURL(modulePath) : 'esbuild');
 const build = await esbuild.build({
   absWorkingDir: root.pathname, entryPoints: ['browser/probe.mjs'], bundle: true, write: false,
   format: 'iife', platform: 'browser', target: 'es2022', loader: { '.hex': 'text' }, legalComments: 'inline',
