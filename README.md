@@ -90,6 +90,7 @@ sees only public repositories that name the hackathon.
 
 | Check | Result |
 |---|---|
+| Every claim about X Layer, against X Layer (`npm run verify`, read-only, no wallet) | Circuits 7 to 10 byte for byte, X Layer's own `eval` against the specification, each contract's deployed code against this repository's build, the tokens, and all deployment transactions. It prints a score and names anything that does not match. |
 | Automated tests (`npm test`) | 129 pass |
 | Contract tests (`forge test --offline` in `contracts/`) | 85 pass. The record contract accepts a record only with both signatures, bound to the fingerprint, the pair and their order, a deadline, the contract and the chain. A different pair recording the same fingerprint cannot block or replace the real pair. |
 | Token trade, two Chrome processes with test wallets on a local chain | A private draw, both approvals, both signatures, one transaction: the seller gave 0.5 and received the agreed price, the buyer the reverse, the contract held nothing. No wallet request before a price was agreed. A second trade was signed by both and then cancelled by one: nothing moved and "Swap now" disappeared on both pages. |
