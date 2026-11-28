@@ -5,7 +5,7 @@ const slots = new Set(['offer', 'answer', 'buyer-payment', 'provider-payment']);
 const digest = value => createHash('sha256').update(value).digest();
 // Ephemeral, bounded opaque-message storage for the unaudited rehearsal service.
 // No decryption keys, masks, plaintext or access logs. Restarts discard rooms.
-export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRooms = 64 } = {}) {
+export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRooms = 256 } = {}) {
   const expectedOrigin = new URL(origin).origin, rooms = new Map();
   function prune() { for (const [id, room] of rooms) if (room.expires <= now()) rooms.delete(id); }
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: {

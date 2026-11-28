@@ -28,7 +28,17 @@ export function createWalletGateway(provider,config,onInvalidated=()=>{}) {
       if(disposed) throw new Error('Wallet connection closed');
       const accounts=await provider.request({method:'eth_requestAccounts'});
       if(!accounts?.length) throw new Error('No wallet account selected');
-      const chain=await provider.request({method:'eth_chainId'});
+      let chain=await provider.request({method:'eth_chainId'});
+      if(BigInt(chain)!==config.chainId) {
+        // Asked for by the Connect click: offer the switch, and add X Layer if the wallet lacks it.
+        const chainId=toHex(config.chainId);
+        try {await provider.request({method:'wallet_switchEthereumChain',params:[{chainId}]});}
+        catch(error) {
+          if(error?.code===4902 && config.chainId===196n) await provider.request({method:'wallet_addEthereumChain',params:[{chainId,chainName:'X Layer Mainnet',
+            nativeCurrency:{name:'OKB',symbol:'OKB',decimals:18},rpcUrls:['https://rpc.xlayer.tech'],blockExplorerUrls:['https://www.oklink.com/xlayer']}]}).catch(()=>{});
+        }
+        chain=await provider.request({method:'eth_chainId'});
+      }
       if(BigInt(chain)!==config.chainId) throw new Error('Select the configured chain in your wallet, then reconnect');
       account=getAddress(accounts[0]);invalid=false;await assertCurrent();return account;
     });},

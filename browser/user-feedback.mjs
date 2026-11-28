@@ -16,5 +16,5 @@ export function progressText({ stage, elapsedMs, sentBytes, receivedBytes }) {
   const traffic = `${Math.round(sentBytes / 1024)} KiB produced; ${Math.round(receivedBytes / 1024)} KiB received`;
   if (stage === 'complete') return `Private computation complete · ${timing} · ${traffic}. See the result below.`;
   if (stage === 'aborted') return `Private computation stopped · ${timing}. An interrupted session is not a no-deal result.`;
-  return `Private computation · ${timing} · ${traffic}. Slow connections can take longer. Computation allows at most 120 seconds; receipt of the final peer acknowledgment can take longer.`;
+  return `Private computation · ${timing} · ${traffic}. Slow connections can take longer. Computation allows at most 180 seconds; receipt of the final peer acknowledgment can take longer.`;
 }

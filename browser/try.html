@@ -51,6 +51,7 @@ body[aria-busy="true"] main button{cursor:progress;opacity:.5}
 .field>span,.fieldname{display:block;font-size:15px;font-weight:700}
 .fieldname{margin-top:22px}
 .field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.field>small.rule,p.rule{margin-top:8px;font-size:14px;color:var(--graphite);max-width:520px}
 .field input,.field textarea{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
 .field textarea{padding:12px 14px;font:12px/1.5 var(--mono);resize:vertical}
 #keep{margin-top:10px}
@@ -109,7 +110,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     <section class="stage" data-s="pick">
       <p class="count">No wallet. No money. About a minute.</p>
       <h1>Find out if you have a deal before anyone names a number.</h1>
-      <p class="help">Each of you types your limits in private. A TapeOut circuit checks whether every term fits. You both learn the answer and nothing else, so nobody gives away their position by going first.</p>
+      <p class="help">Each of you types your limits in private. A TapeOut circuit checks whether every term fits. You both learn the answer, not each other's numbers, so nobody gives away their position by going first.</p>
       <h2>What are you checking?</h2>
       <div class="list" id="examples"></div>
       <div id="own-fields" hidden>
@@ -130,7 +131,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
       <div id="show-choice">
         <h2>What should you both see at the end?</h2>
         <div class="list">
-          <label class="opt"><input type="radio" name="show" value="all" checked><span class="dot"></span><span><b>Only whether everything fits</b><small>Gives away the least. A no does not say which term was the problem.</small></span></label>
+          <label class="opt"><input type="radio" name="show" value="all" checked><span class="dot"></span><span><b>Only whether everything fits</b><small>Gives away the least. With honest answers, a no does not say which term was the problem.</small></span></label>
           <label class="opt"><input type="radio" name="show" value="terms"><span class="dot"></span><span><b>Which terms fit and which do not</b><small>More useful when it is a no, and tells each of you a little more.</small></span></label>
         </div>
       </div>
@@ -170,9 +171,9 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     <section class="stage" data-s="share">
       <p class="count">Waiting for the other person</p>
       <h1>Send this link.</h1>
-      <p class="help">Keep this page open. When they answer, your two browsers connect directly and run the check. Anyone who has the link can be the other person, so send it only to them.</p>
+      <p class="help">Keep this page open. When they answer, your two browsers connect directly and run the check. Anyone who has the link can be the other person, so send it only to them. A direct connection shows each of you the other's network address.</p>
       <div class="share">
-        <label class="field" for="share-link" style="max-width:none"><span>Link for the other person</span><small>It carries the terms, never your numbers. It works once and expires in 30 minutes.</small></label>
+        <label class="field" for="share-link" style="max-width:none"><span>Link for the other person</span><small>It carries the terms, never your numbers. It works once and expires in 25 minutes.</small></label>
         <div class="rowx"><input id="share-link" readonly><button class="btn" id="copy" type="button">Copy link</button></div>
       </div>
       <span class="seal" role="img" aria-label="Your answer is sealed"></span>
@@ -187,13 +188,13 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
       <p class="help" id="j-about"></p>
       <div class="side" id="side-j"><p class="who" id="who-j"></p></div>
       <div class="go"><button class="btn" id="join-go" type="button" hidden>Lock my answers and run the check</button></div>
-      <p class="minor">Your answers stay in this browser. The other person learns only the result.</p>
+      <p class="minor">Your answers stay in this browser. The other person sees the result, and a direct connection shows each of you the other's network address.</p>
     </section>
 
     <section class="stage" data-s="run">
       <p class="count">Working</p>
       <h1>Checking every term.</h1>
-      <p class="help">One browser scrambles the circuit, the other runs it without seeing what anything means. Only the answer is unscrambled. This usually takes a second or two.</p>
+      <p class="help">One browser scrambles the circuit, the other runs it without seeing what anything means. Only the answer is unscrambled. This usually takes a second or two. On a slow connection or through a VPN it can take up to a minute.</p>
       <span class="seal" role="img" aria-label="Sealed"></span>
     </section>
 
@@ -205,7 +206,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
       <dl class="facts" id="result-facts"></dl>
       <div id="keep" hidden>
         <h2>Keep a permanent record</h2>
-        <p class="help">Right now this answer exists only on your two screens. If you each sign it with a wallet, one fingerprint goes on chain. It shows that your two wallets signed the same result, and when. It does not show your numbers, the terms or the answer, and it cannot move money. Either of you can prove later what it stood for.</p>
+        <p class="help">Right now this answer exists only on your two screens. If you each sign it with a wallet, one fingerprint goes on chain. It shows that your two wallets signed the same result, and when. It does not show your numbers, the terms or the answer, and it cannot move money. Either of you can prove later what it stood for. Your two wallet addresses and the time will be public.</p>
         <ul class="checks">
           <li id="keep-mine"><span>Your signature</span><span class="m">Not yet</span></li>
           <li id="keep-theirs"><span>Their signature</span><span class="m">Not yet</span></li>
@@ -214,12 +215,12 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
         <div class="go"><button class="btn" id="keep-sign" type="button">Connect my wallet</button><button class="btn" id="keep-send" type="button" hidden>Put the fingerprint on chain</button></div>
         <p class="minor" id="keep-note"></p>
         <div id="keep-proof" hidden>
-          <label class="field" for="proof-text" style="max-width:720px"><span>Your record</span><small>Keep this. Anyone you give it to can check it against the chain. It contains the terms and the answer, not your numbers.</small><textarea id="proof-text" rows="7" readonly spellcheck="false"></textarea></label>
+          <label class="field" for="proof-text" style="max-width:720px"><span>Your record</span><small id="proof-when"></small><textarea id="proof-text" rows="7" readonly spellcheck="false"></textarea></label>
           <div class="go"><a class="btn" id="proof-download" download="sealed-split-record.json">Download the record</a><button class="btn quiet" id="proof-copy" type="button">Copy it</button></div>
         </div>
       </div>
       <div class="go"><a class="btn" id="to-escrow" href="app.html" hidden>Put the money in escrow</a><button class="btn quiet" id="again" type="button">Check something else</button></div>
-      <p class="minor">Unaudited prototype. The answer itself tells you something: a yes means their limits are on your side of yours. Checking again with different numbers reveals more, so agree to check once. Nothing here verifies that a number is true; it is each person's own limit.</p>
+      <p class="minor">Unaudited prototype. The answer itself tells you something: a yes means their limits are on your side of yours. Checking again with different numbers reveals more, so agree to check once. Nothing here verifies that a number is true; it is each person's own limit, and someone can type an extreme number on purpose to learn more from the answer. If the other side closes the page at the wrong moment, they may see the answer when you do not.</p>
     </section>
   </main>
 </div>

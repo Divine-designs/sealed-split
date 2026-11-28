@@ -1,8 +1,8 @@
 {
   "status": "Engineering lab compiled; browser execution NOT validated",
   "esbuildVersion": "0.27.7",
-  "htmlBytes": 1923258,
-  "htmlSha256": "060e7bed5da592c2f97d4c6eb2bc14f9ca87915e2f4509b396991e749d76df72",
+  "htmlBytes": 1923245,
+  "htmlSha256": "18d9fa355c0f2dc7076174dfa5c577d6419f75b332c2c139df86666b124286a4",
   "browserExecuted": false,
   "realWallet": false,
   "actualRPC": false,

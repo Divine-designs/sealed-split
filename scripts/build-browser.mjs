@@ -18,7 +18,7 @@ const build = await esbuild.build({
 const bundle = build.outputFiles[0].text;
 const template = await readFile(new URL('browser/probe.html', root), 'utf8');
 const license = await readFile(new URL('.research/browser-deps/node_modules/emp-wasm/LICENSE', root), 'utf8');
-const html = template.replace('<!-- BUNDLE -->', `<!--\n${license.replaceAll('--', '—')}\n-->\n<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>`);
+const html = template.replace('<!-- BUNDLE -->', () => `<!--\n${license.replaceAll('--', '—')}\n-->\n<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>`);
 await mkdir(new URL('build/browser/', root), { recursive: true });
 await writeFile(new URL('build/browser/engine.html', root), html);
 await writeFile(new URL('artifacts/browser-build.json', root), JSON.stringify({
@@ -35,7 +35,7 @@ const participant = await esbuild.build({
   format: 'iife', platform: 'browser', target: 'es2022', loader: { '.hex': 'text' }, legalComments: 'inline',
 });
 const participantTemplate = await readFile(new URL('browser/participant.html', root), 'utf8');
-const participantHtml = participantTemplate.replace('<!-- BUNDLE -->', `<script>${participant.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+const participantHtml = participantTemplate.replace('<!-- BUNDLE -->', () => `<script>${participant.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
 await writeFile(new URL('build/browser/participant.html', root), participantHtml);
 await writeFile(new URL('artifacts/participant-browser-build.json', root), JSON.stringify({
   status: 'Engineering lab compiled; browser execution NOT validated',
@@ -54,7 +54,7 @@ const app = await esbuild.build({
 });
 if(Object.keys(app.metafile.inputs).some(path=>path.endsWith('browser/lab-chain.mjs'))) throw new Error('Synthetic RPC leaked into wallet application');
 const appTemplate = await readFile(new URL('browser/app.html',root),'utf8');
-const appHtml = appTemplate.replace('<!-- BUNDLE -->', `<script>${app.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+const appHtml = appTemplate.replace('<!-- BUNDLE -->', () => `<script>${app.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
 await writeFile(new URL('build/browser/app.html',root),appHtml);
 await writeFile(new URL('artifacts/app-browser-build.json',root),JSON.stringify({
   status:'Wallet/RPC application compiled; browser and real-wallet execution NOT validated',
@@ -70,10 +70,10 @@ const tryPage = await esbuild.build({
 });
 if(Object.keys(tryPage.metafile.inputs).some(path=>/browser\/(lab-chain|wallet|app|private-peer)\.mjs$/.test(path))) throw new Error('Wallet or lab code leaked into the try page');
 const tryTemplate = await readFile(new URL('browser/try.html',root),'utf8');
-const tryHtml = tryTemplate.replace('<!-- BUNDLE -->', `<script>${tryPage.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+const tryHtml = tryTemplate.replace('<!-- BUNDLE -->', () => `<script>${tryPage.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
 await writeFile(new URL('build/browser/try.html',root),tryHtml);
 await writeFile(new URL('artifacts/try-browser-build.json',root),JSON.stringify({
-  status:'Try page compiled', htmlBytes:Buffer.byteLength(tryHtml), htmlSha256:createHash('sha256').update(tryHtml).digest('hex'), walletCodeBundled:false,
+  status:'Try page compiled', htmlBytes:Buffer.byteLength(tryHtml), htmlSha256:createHash('sha256').update(tryHtml).digest('hex'), walletRequests:'only on a click, for the optional record step',
 },null,2)+'\n');
 console.log(`Built try page (${Buffer.byteLength(tryHtml)} bytes).`);
 
@@ -85,8 +85,8 @@ const landing = await esbuild.build({
 if(Object.keys(landing.metafile.inputs).some(path=>path!=='browser/landing.mjs'))throw new Error('Unexpected dependency in public landing page');
 const landingTemplate=await readFile(new URL('browser/landing.html',root),'utf8');
 const landingCss=await readFile(new URL('browser/landing.css',root),'utf8');
-const landingHtml=landingTemplate.replace('<!-- STYLES -->',`<style>${landingCss}</style>`)
-  .replace('<!-- BUNDLE -->',`<script>${landing.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>`);
+const landingHtml=landingTemplate.replace('<!-- STYLES -->',() => `<style>${landingCss}</style>`)
+  .replace('<!-- BUNDLE -->',() => `<script>${landing.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>`);
 await writeFile(new URL('build/browser/index.html',root),landingHtml);
 await cp(new URL('browser/assets/',root),new URL('build/browser/assets/',root),{recursive:true});
 await writeFile(new URL('artifacts/landing-browser-build.json',root),JSON.stringify({

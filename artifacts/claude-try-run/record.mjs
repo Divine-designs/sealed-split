@@ -37,13 +37,17 @@ try {
   await click(host, '#keep-sign'); await host.waitFor(`/Waiting for their wallet/.test(document.getElementById('keep-sign').textContent)`, 10000); await shot(host, 'host-connected');
   await click(guest, '#keep-sign'); await guest.waitFor(`/Sign the result/.test(document.getElementById('keep-sign').textContent)`, 10000);
   console.log('after connecting:', JSON.stringify([await signs(host), await signs(guest)]), '| send offered early:', (await host.ev(seen('#keep-send'))) === 'ok');
-  await click(host, '#keep-sign'); await host.waitFor(`document.getElementById('keep-sign').hidden`, 15000); await click(guest, '#keep-sign'); await guest.waitFor(`document.getElementById('keep-sign').hidden`, 15000);
+  await click(host, '#keep-sign'); await host.waitFor(`document.getElementById('keep-sign').hidden`, 15000);
+  const early = await host.ev(`[document.getElementById('keep-proof').hidden, document.getElementById('proof-when').textContent.slice(0, 14), document.getElementById('keep-note').textContent]`); console.log('after the first person signs:', JSON.stringify(early));
+  if (early[0]) problems.push('no record file offered right after signing');
+  await click(guest, '#keep-sign'); await guest.waitFor(`document.getElementById('keep-sign').hidden`, 15000);
+  console.log('rows on the host:', await host.ev(`[...document.querySelectorAll('#keep .checks li')].map((l) => l.textContent).join(' | ')`));
   await host.waitFor(`!document.getElementById('keep-send').hidden`, 15000); await shot(host, 'both-signed');
   await click(host, '#keep-send'); for (const p of [host, guest]) await p.waitFor(`/Recorded/.test(document.querySelector('#keep-chain .m').textContent)`, 60000).catch(async () => { throw new Error('not recorded: ' + await st(p)); });
   await shot(host, 'recorded'); await shot(guest, 'recorded-guest');
   const [ph, pg] = [JSON.parse(await host.ev(`document.getElementById('proof-text').value`)), JSON.parse(await guest.ev(`document.getElementById('proof-text').value`))];
   if (JSON.stringify(ph) !== JSON.stringify(pg)) problems.push('the two people hold different records');
-  console.log('record:', JSON.stringify({ first: ph.first, second: ph.second, output: ph.output, tx: ph.transaction?.slice(0, 12), contract: ph.contract === M.record, wallet: JSON.stringify([await signs(host), await signs(guest)]) }));
+  console.log('record:', JSON.stringify({ first: ph.first, second: ph.second, output: ph.output, keys: Object.keys(ph).join(','), contract: ph.contract === M.record, wallet: JSON.stringify([await signs(host), await signs(guest)]) }));
   if (JSON.stringify(ph).includes('1250') || JSON.stringify(ph).includes('1100')) problems.push('the record contains a private number');
   // what the chain holds
   const logs = await (await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getLogs', params: [{ address: M.record, fromBlock: '0x0', toBlock: 'latest' }] }) })).json();
@@ -52,11 +56,13 @@ try {
   const check = async (label, proof, want) => { const p = await open(A, base + 'try.html'); await click(p, '#to-verify'); await stageIs(p, 'verify'); await type(p, '#verify-text', typeof proof === 'string' ? proof : JSON.stringify(proof)); await click(p, '#verify-go'); await sleep(2500);
     const out = (await p.ev(`document.getElementById('verify-result').hidden ? '' : document.getElementById('verify-result').innerText`)).replace(/\s+/g, ' ') || await st(p);
     if (!want.test(out)) problems.push(`${label}: got "${out}"`); else console.log(label, '->', out.slice(0, 190)); if (label === 'genuine record') await shot(p, 'verified'); };
-  await check('genuine record', ph, /on chain and matches.*Signed by 0x7099…79C8 and 0x3C44…93BC.*Every term fits/);
+  await check('genuine record', ph, /on chain and matches.*Signed by 0x7099…79C8 and 0x3C44…93BC, recorded on.*Every term fits/);
   await check('answer changed', { ...ph, output: [1, 0, 1] }, /No such record on chain/);
   await check('terms changed', { ...ph, what: { ...ph.what, question: { ...ph.what.question, title: 'A different deal' } } }, /No such record on chain/);
   await check('salt changed', { ...ph, salt: '0x' + '00'.repeat(32) }, /No such record on chain/);
-  await check('wallet name changed', { ...ph, first: PROVIDER, second: BUYER }, /under different wallets/);
+  await check('wallets swapped', { ...ph, first: PROVIDER, second: BUYER }, /No such record on chain/);
+  await check('another wallet named', { ...ph, second: '0x90F79bf6EB2c4f870365E785982E1f101E93b906' }, /No such record on chain/);
+  await check('answer shortened', { ...ph, output: [1] }, /do not match the circuit and answer/);
   await check('not a record', '{"hello":1}', /not a Sealed Split record/);
   for (const p of [host, guest]) problems.push(...p.logs.filter((l) => /EXCEPTION/.test(l)));
 } catch (e) { problems.push('FAILED: ' + e.message); }

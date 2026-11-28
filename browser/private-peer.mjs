@@ -17,7 +17,7 @@ const fingerprint = cert => {
 // RTC implementation is injected in unit tests; production uses browser WebRTC.
 export async function createPrivatePeer({ session, party, compiled, signTypedData, publicClient, store,
   rtcConfiguration = {}, onState = () => {}, onConnectionState = () => {},
-  disconnectGraceMs = 10000, connectTimeoutMs = 60000, computationTimeoutMs = 120000, RTC = globalThis.RTCPeerConnection, now = clock }) {
+  disconnectGraceMs = 10000, connectTimeoutMs = 60000, computationTimeoutMs = 180000, RTC = globalThis.RTCPeerConnection, now = clock }) {
   const s = normalizeSession(session, now());
   if (![0, 1].includes(party) || !RTC) throw new Error('WebRTC unavailable or invalid participant');
   for(const [value,max] of [[disconnectGraceMs,30000],[connectTimeoutMs,90000],[computationTimeoutMs,180000]])

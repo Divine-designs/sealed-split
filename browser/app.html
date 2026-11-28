@@ -494,9 +494,10 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     let m;
     if ((m = a.match(/^Open job with provider (0x[0-9a-fA-F]{40})/))) return 'Open a job with provider ' + short(m[1]);
     if (/^Set budget to /.test(a)) return 'Set the price for this job to ' + ($('budget').value.trim() || 'the amount you entered');
-    if (a === 'Approve only the job budget') return 'Allow the escrow to take exactly the job price. Step 1 of 2.';
+    const price = parse('job-details')?.budget, amount = price && price !== 'Not set' ? ' (' + price + ')' : '';
+    if (a === 'Approve only the job budget') return 'Allow the escrow to take exactly the job price' + amount + '. Step 1 of 2.';
     if (a === 'Reset token approval to zero') return 'Reset an old token allowance to zero first';
-    if (a === 'Fund this exact job budget') return 'Put the payment in escrow. Step 2 of 2.';
+    if (a === 'Fund this exact job budget') return 'Put the payment' + amount + ' in escrow. Step 2 of 2.';
     if (a === 'Record the agreed cumulative payout claim') return 'Record your claim for the agreed amount';
     if (a === 'Revoke all outstanding approvals for this job') return 'Cancel every approval you gave on this job';
     if (a === 'Settle the exact signed payout') return 'Pay both sides the agreed amounts';
@@ -678,7 +679,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     if (deal) {
       const w = labels[won];
       put($('v-outcome-title'), 'You both accepted this split.');
-      put($('v-outcome-body'), (w?.dataset.a ? 'Provider gets ' + w.dataset.a + '. Buyer gets ' + w.dataset.b + ' back. ' : '') + 'Nothing is paid until you each approve it.');
+      put($('v-outcome-body'), (w?.dataset.a ? 'Provider gets ' + w.dataset.a + (prior ? ' more' : '') + '. Buyer gets ' + w.dataset.b + ' back. ' : '') + 'Nothing is paid until you each approve it.');
     } else if (nodeal) {
       put($('v-outcome-title'), 'No deal on this draw.');
       put($('v-outcome-body'), 'You are not told which split was drawn. Your ticks and theirs stay sealed. The job stays in escrow and the judge can still decide. To try once more, end this session below. Each extra attempt reveals a little more.');

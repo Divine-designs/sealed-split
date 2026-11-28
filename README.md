@@ -3,7 +3,7 @@
 **Find out if you have a deal before anyone names a number.**
 
 Whoever names a price first loses ground. With Sealed Split, each side types its limits in private and a
-TapeOut circuit checks whether every term fits. Both learn the answer and nothing else.
+TapeOut circuit checks whether every term fits. Both learn the answer, not each other's numbers.
 
 Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
@@ -18,8 +18,9 @@ Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 | **Settle a disputed job** (`app.html`) | With payment already in escrow, each privately ticks the splits they would accept. One split is drawn. If both ticked it, both sign and the escrow pays. If not, the judge named on the job decides as before. | A wallet on X Layer and a funded job. |
 
 After a check, the two people can make the answer permanent: each signs it with a wallet and one fingerprint goes on
-X Layer. The fingerprint shows that two wallets signed the same result, and when. It does not show the terms, the
-answer or any number. Each person keeps a small record file, and anyone they give it to can check it against the chain.
+X Layer. The chain then shows that those two wallets signed the same result, and when. It does not show the terms, the
+answer or any number. Each person gets a small record file as soon as they sign, and anyone they give it to can check
+it against the chain. Signatures stop working after an hour, so nobody can hold one and record it much later.
 
 Checking a deal comes with templates for a freelance project, a token trade and a job offer, and people can
 write their own terms: up to six numbers or yes-or-no points. They choose whether a "no" shows which term was the
@@ -38,8 +39,9 @@ way.
 
 So this project gives TapeOut circuits private inputs:
 
-- It works on **any NAND-only circuit already on X Layer**, not only ours. Give the page a processor address and a
+- It works on **NAND-only circuits already on X Layer**, not only ours. Give the page a processor address and a
   circuit number; it reads the circuit from the chain (`circuitInfo`, `netlist`) and runs it on two private inputs.
+  The page takes circuits of up to 64 inputs, 64 outputs and 5,000 gates.
 - Every deal check **is** a TapeOut circuit. The terms compile to a NAND netlist in TAP-02 format, the same bytes in
   both browsers, ready to be taped out.
 - The settlement rule is a 39-gate circuit. Before it is trusted, the app reads it from its processor and compares it.
@@ -63,8 +65,11 @@ sees only public repositories that name the hackathon.
 | Check | Result |
 |---|---|
 | Automated tests (`npm test`) | 121 pass |
-| Contract tests (`forge test --offline` in `contracts/`) | 67 pass, including the record contract: it accepts a fingerprint only once and only with both signatures, bound to the pair, their order, the contract and the chain |
-| Signing and recording a result, two Chrome processes with test wallets on a local chain | Both sign, one transaction stores the fingerprint (about 86,500 gas), both hold the same record file, and the file checks out against the chain. Changing the answer, the terms or the salt in the file makes the check fail. |
+| Contract tests (`forge test --offline` in `contracts/`) | 70 pass. The record contract accepts a record only with both signatures, bound to the fingerprint, the pair and their order, a deadline, the contract and the chain. A different pair recording the same fingerprint cannot block or replace the real pair. |
+| Signing and recording a result, two Chrome processes with test wallets on a local chain | Both sign, one transaction stores the record, both hold the same record file, and the file checks out against the chain. Changing the answer, the terms, the salt or either wallet in the file makes the check fail. |
+| A second person who takes over two minutes to answer the link | The check still completes |
+| Independent review of everything added on 28 November | 15 findings, two of which would have been permanent on mainnet; see `artifacts/claude-independent-review-2026-11-28.md` for each finding and what was done |
+| Deployment rehearsal on a fork of X Layer (block 77,118,864) | Four circuits taped out and read back identical to their files; five contracts deployed; 12,668,588 gas and 0.008141 OKB in TapeOut fees |
 | Each deal-check template against its plain rule | 4,000 sampled answer pairs each, chosen on and around every boundary |
 | Settlement circuit against its specification | All 4,096 inputs in the private engine. On 17 November, TapeOut's own `eval` on a fork of X Layer also matched on all 4,096; that comparison has not been rerun since. |
 | A circuit that already exists on X Layer mainnet (circuit 1 on processor `0xb00f…5971`, 140 gates) | The private run returned the same nine output bits as the chain's own `eval` for the same input. One circuit, one input. |
@@ -82,13 +87,21 @@ The settlement contract has not changed since 18 November; the record contract w
 - **Pure-logic circuits only.** Circuits with memory (latches) or references to other circuits are refused, and the
   page says why.
 - **The answer tells you something.** A "yes" means the other side's limits are on your side of yours. Checking again
-  with different numbers reveals more.
+  with different numbers reveals more, and someone can type an extreme number on purpose to turn the answer into a test
+  of one term.
+- **Each of you sees the other's network address.** The two browsers connect directly.
+- **No guarantee that both see the answer.** As in any two-party computation, one side can learn the answer and close
+  the page before the other does.
+- **Slow links are slow.** About two seconds on a normal connection; up to a minute or more through a VPN with a long
+  delay. The settlement draw gives up after three minutes.
 - **A number is whatever the person types.** Nothing verifies it. That suits a limit, which is your own choice, and
   does not suit a fact such as a balance.
 - **A deal check by link has no wallet check.** Whoever holds the link is the other person. Signing the result afterwards
   ties it to two wallets.
 - **A record proves two wallets signed a result.** It does not prove the result was computed honestly, and it is not a
-  contract between the two people.
+  contract between the two people. The two wallet addresses and the time are public. Signing works with ordinary
+  wallets; contract wallets are not supported on the page yet.
+- **The message service is small.** It holds at most 256 open invitations in memory and loses them on restart.
 - **Settlement does not guarantee a deal.** One draw can miss a split both would have taken. On a single attempt your
   ticks cannot change which split is drawn; repeated attempts change that and reveal more, so the app warns first.
 - **Not a drop-in for the live OKX marketplace.** It works with escrow jobs set up to use our settlement contract from
@@ -115,7 +128,8 @@ To look at the pages, start the preview server with a deployment file and open `
 npm run preview -- --deployment path/to/deployment.json
 ```
 
-The deal check works with any valid deployment file, because it never touches a wallet. The settlement app needs a
+The deal check itself needs no wallet and works with any valid deployment file. Signing a result needs a wallet and a
+deployment file that names the record contract. The settlement app needs a
 real one: [browser/LOCAL-DEMO.md](browser/LOCAL-DEMO.md) walks through a disposable local chain with Foundry.
 Scripts that drive both pages in two real browsers are in `artifacts/claude-try-run/` and `artifacts/claude-ui-run/`.
 
@@ -128,7 +142,7 @@ and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the sett
 |---|---|---|
 | Your private answers | Your browser's memory, for the length of the check | Never stored or sent in readable form |
 | The terms of a deal check | In the invitation link; each browser builds the circuit from them and shows its fingerprint | Not on chain |
-| The result of a deal check | On the two screens. If both people sign it, one fingerprint of it goes on X Layer and each keeps a record file. | The fingerprint cannot be changed or removed. It reveals neither the terms nor the answer. |
+| The result of a deal check | On the two screens. If both people sign it, a record goes on X Layer (a fingerprint, their two wallet addresses and the time) and each keeps a record file. | The record cannot be changed or removed. It reveals neither the terms nor the answer. |
 | The settlement rule (39-gate circuit) | On X Layer, in a TapeOut processor, once taped out | No. A taped-out circuit cannot be altered or removed. |
 | A job, its payment, the claim and the payout | On X Layer, in the escrow and settlement contracts | No. They are transactions. |
 | The invitation and signed approvals in transit | The message service's memory, encrypted, for at most 30 minutes | Deleted on expiry or restart |

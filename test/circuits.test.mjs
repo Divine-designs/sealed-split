@@ -2,7 +2,7 @@
 // agree, and the real engine must return the same answers with each side holding only its own input.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { templates, questionCircuit, questionRule, answerBits, readQuestion, checkQuestion, netlistHex, NUMBER_MAX } from '../src/circuits.mjs';
+import { templates, questionCircuit, questionRule, answerBits, readQuestion, checkQuestion, termRule, netlistHex, NUMBER_MAX } from '../src/circuits.mjs';
 import { compileCircuit, evaluateBristolPlain, toBristol } from '../src/bristol.mjs';
 import { startParty } from '../browser/engine.mjs';
 import { NodeWebWorker } from '../scripts/node-webworker-shim.mjs';
@@ -51,6 +51,10 @@ test('questions and answers are validated; results read in plain words', () => {
   for (const bad of [null, { ...q, v: 2 }, { ...q, terms: [] }, { ...q, terms: Array(7).fill(q.terms[0]) }, { ...q, show: 'none' }, { ...q, title: 'x'.repeat(81) },
     { ...q, people: ['only one'] }, { ...q, terms: [{ ...q.terms[0], atLeast: 'neither' }] }, { ...q, terms: [{ ...q.terms[0], label: 'line\nbreak' }] }])
     assert.throws(() => checkQuestion(bad));
+  for (const hidden of ['Price\u202eeerf', 'Pri\u200bce', '\ufeffPrice']) assert.throws(() => checkQuestion({ ...q, terms: [{ ...q.terms[0], label: hidden }] }));
+  assert.match(termRule(q, 0), /^Fits when the number from Client is at least the number from Freelancer\.$/);
+  assert.match(termRule(templates[1].question, 1), /^Fits when the number from Seller is at least the number from Buyer\.$/);
+  assert.equal(termRule(mixed, 1), 'Fits when you both say yes.');
   assert.throws(() => answerBits(q, [1, 2]));
   assert.throws(() => answerBits(q, [1, 2, NUMBER_MAX + 1]));
   assert.throws(() => answerBits(q, [1, 2.5, 3]));

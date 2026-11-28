@@ -31,7 +31,8 @@ export const toBits = (value, width) => Array.from({ length: width }, (_, i) => 
 // fits when both say yes. The whole list becomes one NAND circuit, the same bytes for both people.
 export const NUMBER_BITS = 20, NUMBER_MAX = (1 << NUMBER_BITS) - 1, MAX_TERMS = 6;
 const text = (value, limit, name) => {
-  if (typeof value !== 'string' || !value.trim() || value.length > limit || /[\u0000-\u001f\u007f]/.test(value)) throw new Error('Invalid ' + name);
+  // no control characters, and none that reorder or hide text (direction overrides, zero-width)
+  if (typeof value !== 'string' || !value.trim() || value.length > limit || /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(value)) throw new Error('Invalid ' + name);
   return value.trim();
 };
 export function checkQuestion(q) {
@@ -76,6 +77,11 @@ export function questionRule(question, a, b) {
   const fits = q.terms.map((t, i) => Number(t.type === 'yes' ? a[i] === 1 && b[i] === 1 : t.atLeast === 'first' ? a[i] >= b[i] : b[i] >= a[i]));
   return q.show === 'terms' ? fits : [Number(fits.every(Boolean))];
 }
+// How a term is decided, in words chosen here and never by the person who wrote the terms.
+export function termRule(question, index) {
+  const q = checkQuestion(question), t = q.terms[index], [first, second] = q.people;
+  return t.type === 'yes' ? 'Fits when you both say yes.' : t.atLeast === 'first' ? `Fits when the number from ${first} is at least the number from ${second}.` : `Fits when the number from ${second} is at least the number from ${first}.`;
+}
 export function readQuestion(question, output) {
   const q = checkQuestion(question), all = output.every(bit => bit === 1);
   const onlyYes = q.terms.every(t => t.type === 'yes');
@@ -100,7 +106,7 @@ export const templates = Object.freeze([
       number('Yearly salary (USD)', 'first', 'The most you can pay', 'The least you would accept'),
       number('Paid days off per year', 'first', 'The most you offer', 'The fewest you need'),
       number('Days a week from home', 'first', 'The most you allow', 'The fewest you need')] } },
-  { id: 'intro', about: 'Two people each say privately whether they want to go ahead. A no stays hidden.',
+  { id: 'intro', about: 'Two people each say privately whether they want to go ahead. If you say yes and they say no, they never learn you said yes.',
     question: { v: 1, title: 'Do we both want to go ahead?', people: ['First person', 'Second person'], show: 'all', terms: [
       { label: 'Go ahead', type: 'yes', asks: ['Do you want to go ahead?', 'Do you want to go ahead?'] }] } },
 ]);
