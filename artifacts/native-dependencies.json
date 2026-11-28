@@ -1,0 +1,36 @@
+{
+  "dependencies": [
+    {
+      "name": "emp-tool",
+      "commit": "c45f4a6004ead990c361a326229a65e9b78f1e01",
+      "downloadedArchiveSha256": "603fc9482e88e5ba5f1b760e07a22bdf1b8f97b43c371fcdc5fdcd16c41fe981",
+      "sourceArchive": "https://codeload.github.com/emp-toolkit/emp-tool/tar.gz/c45f4a6004ead990c361a326229a65e9b78f1e01"
+    },
+    {
+      "name": "emp-ot",
+      "commit": "5b9aa99ab00bd52a2e097145c683946c65442624",
+      "downloadedArchiveSha256": "f81324a5e907f73dfad79f1a25c2ac90fa2c5c218bc5a3b9c9fb70576110e6e4",
+      "sourceArchive": "https://codeload.github.com/emp-toolkit/emp-ot/tar.gz/5b9aa99ab00bd52a2e097145c683946c65442624"
+    },
+    {
+      "name": "emp-ag2pc",
+      "commit": "a245ca0f67abaf2d48c711e3c050ce961e60ad29",
+      "downloadedArchiveSha256": "99f0ecce967bcc935cceeaa2f617e709a07b4278a8875e32c00b47e20881d5d0",
+      "sourceArchive": "https://codeload.github.com/emp-toolkit/emp-ag2pc/tar.gz/a245ca0f67abaf2d48c711e3c050ce961e60ad29"
+    }
+  ],
+  "cmake": {
+    "version": "4.4.5",
+    "wheelSha256": "e07a5716b4233dc9c69d6ca6993f4405eefc7687e718d9f6eebbb6cc1be304ef"
+  },
+  "empTestMode": false,
+  "hashBackend": "sha256",
+  "status": "unaudited research dependency snapshots",
+  "localPatches": [
+    "emp-tool unused TCP listener restricted to loopback",
+    "AG2PC global helper qualification for emp-tool compatibility",
+    "Optional supplied sibling IPC channel in AG2PC protocol/session",
+    "Separate fault-only overlay zeros transmitted garbled tables"
+  ],
+  "archiveHashNote": "downloadedArchiveSha256 records the original main-branch archive bytes. sourceArchive pins the same commit using a differently named archive; its bytes may differ. prepare-native.py checks the embedded commit identity."
+}

@@ -1,0 +1,87 @@
+{
+  "method": "Local installed packages copied read-only from another workspace; package versions match lockfile. Registry tarball integrity not verified for these local copies.",
+  "packages": [
+    {
+      "path": "node_modules/viem",
+      "version": "2.57.2",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem"
+    },
+    {
+      "path": "node_modules/viem/node_modules/@noble/curves",
+      "version": "1.9.1",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem/node_modules/@noble/curves"
+    },
+    {
+      "path": "node_modules/viem/node_modules/@noble/hashes",
+      "version": "1.8.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem/node_modules/@noble/hashes"
+    },
+    {
+      "path": "node_modules/@scure/bip32",
+      "version": "1.7.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/bip32"
+    },
+    {
+      "path": "node_modules/@scure/bip32/node_modules/@noble/curves",
+      "version": "1.9.7",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/bip32/node_modules/@noble/curves"
+    },
+    {
+      "path": "node_modules/@scure/bip32/node_modules/@noble/hashes",
+      "version": "1.8.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/bip32/node_modules/@noble/hashes"
+    },
+    {
+      "path": "node_modules/@scure/base",
+      "version": "1.2.6",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/base"
+    },
+    {
+      "path": "node_modules/@scure/bip39",
+      "version": "1.6.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/bip39"
+    },
+    {
+      "path": "node_modules/@scure/bip39/node_modules/@noble/hashes",
+      "version": "1.8.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@scure/bip39/node_modules/@noble/hashes"
+    },
+    {
+      "path": "node_modules/viem/node_modules/abitype",
+      "version": "1.2.3",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem/node_modules/abitype"
+    },
+    {
+      "path": "node_modules/isows",
+      "version": "1.0.7",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/isows"
+    },
+    {
+      "path": "node_modules/viem/node_modules/ox",
+      "version": "0.14.45",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem/node_modules/ox"
+    },
+    {
+      "path": "node_modules/@adraffy/ens-normalize",
+      "version": "1.11.1",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@adraffy/ens-normalize"
+    },
+    {
+      "path": "node_modules/@noble/ciphers",
+      "version": "1.3.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/@noble/ciphers"
+    },
+    {
+      "path": "node_modules/eventemitter3",
+      "version": "5.0.1",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/eventemitter3"
+    },
+    {
+      "path": "node_modules/viem/node_modules/ws",
+      "version": "8.21.0",
+      "source": "/Users/you/Desktop/another-workspace/node_modules/viem/node_modules/ws"
+    }
+  ],
+  "installedFiles": 13309,
+  "installedTreeSha256": "03c269442b7b115291e42aed36798850e23dbc278df99ad00328e955a42a92f7"
+}

@@ -1,0 +1,9 @@
+{
+  "status": "compiled only; not browser executed",
+  "esbuild": "0.27.7",
+  "viem": "2.57.2",
+  "bytes": 152795,
+  "sha256": "e0027258dd080a7535f845cc7fd37e84c1ca0efdbd7fd54f7b11d414d20cfab7",
+  "entry": "src/session.mjs",
+  "browserExecuted": false
+}

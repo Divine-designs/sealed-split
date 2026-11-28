@@ -1,0 +1,10 @@
+{
+  "status": "Engineering lab compiled; browser execution NOT validated",
+  "esbuildVersion": "0.27.7",
+  "htmlBytes": 1922611,
+  "htmlSha256": "ac93c815d2d35a275cf95f1d320ed65d8862a600b29bff596b7d842c2ba8150d",
+  "browserExecuted": false,
+  "realWallet": false,
+  "actualRPC": false,
+  "architecture": "One page, one ephemeral signing identity, one mask, one worker; signed DTLS fingerprints; simulated job RPC"
+}

@@ -1,0 +1,68 @@
+{
+  "scenario": "all",
+  "browser": "Chrome/156.0.8078.74",
+  "steps": [
+    {
+      "at": "0.3s",
+      "name": "both test identities created",
+      "distinct": true
+    },
+    {
+      "at": "1.5s",
+      "name": "buyer created invitation",
+      "bytes": 2360,
+      "mdnsCandidates": 1,
+      "containsPrivateKeyField": false
+    },
+    {
+      "at": "2.9s",
+      "name": "provider verified invitation and created answer",
+      "bytes": 2361
+    },
+    {
+      "at": "11.5s",
+      "name": "WebRTC connected and peer authenticated on both pages",
+      "buyer": "Peer authenticated. Choose acceptable splits.",
+      "provider": "Peer authenticated. Choose acceptable splits."
+    },
+    {
+      "at": "12.3s",
+      "name": "buyer locked first",
+      "buyer": "Your choices are locked. Waiting for the other participant.",
+      "providerOutcomeYet": "No computation yet."
+    },
+    {
+      "at": "122.8s",
+      "name": "computation finished",
+      "ms": 110491,
+      "buyerOutcome": "Both accepted option 4. No money moved; a real payout would require separate consent.",
+      "providerOutcome": "Both accepted option 4. No money moved; a real payout would require separate consent.",
+      "sameOutcome": true,
+      "choicesCleared": true
+    },
+    {
+      "at": "122.8s",
+      "name": "payment review shown",
+      "identicalOnBothPages": true,
+      "review": "Provider receives: 0.98 test units | Buyer receives: 0 test units | Platform fee: 0.01 test units | Evaluator fee: 0.01 test units"
+    },
+    {
+      "at": "124.3s",
+      "name": "approve clicked WITHOUT ticking consent",
+      "packetProduced": false,
+      "status": "Tick the consent box to approve the exact test payout."
+    },
+    {
+      "at": "125.8s",
+      "name": "buyer pasted its own approval",
+      "status": "This message belongs to another participant. Use the other side’s message for this session."
+    },
+    {
+      "at": "125.9s",
+      "name": "both payment approvals exchanged and verified",
+      "buyer": "Both test approvals verified. No claim or payment was submit"
+    }
+  ],
+  "result": "completed",
+  "pageErrors": 0
+}

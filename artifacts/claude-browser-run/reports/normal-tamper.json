@@ -1,0 +1,26 @@
+{
+  "scenario": "tamper",
+  "browser": "Chrome/157.0.8103.79",
+  "steps": [
+    {
+      "at": "0.3s",
+      "name": "both test identities created",
+      "distinct": true
+    },
+    {
+      "at": "1.2s",
+      "name": "buyer created invitation",
+      "bytes": 2360,
+      "mdnsCandidates": 1,
+      "containsPrivateKeyField": false
+    },
+    {
+      "at": "5.3s",
+      "name": "provider given a tampered invitation",
+      "providerStatus": "The invitation signature is invalid. No answer was produced.",
+      "answerProduced": false
+    }
+  ],
+  "result": "completed",
+  "pageErrors": 0
+}

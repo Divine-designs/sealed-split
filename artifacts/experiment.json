@@ -1,0 +1,77 @@
+{
+  "status": "PLAIN_REFERENCE_ONLY_NOT_PRIVATE_COMPUTATION",
+  "rule": "First mutually acceptable package in a public, pre-agreed order",
+  "packages": 4,
+  "circuit": {
+    "nIn": 8,
+    "nOut": 5,
+    "gateCount": 42,
+    "netlistBytes": 294,
+    "digestAlgorithm": "SHA-256, domain and pins bound",
+    "digest": "b3ad7c96febbd9784871860dcac835b798c2ed5cabc060041f484b19f1fdcea7",
+    "chainVerified": false,
+    "deployed": false
+  },
+  "syntheticExample": {
+    "alice": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "bob": [
+      0,
+      1,
+      1,
+      0
+    ],
+    "selectedPackageIndex": 1,
+    "possibleBobInputsGivenAliceAndOutput": [
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "outputInference": {
+    "reachableViews": 48,
+    "uniqueInferenceViews": 2,
+    "histogramByNumberOfPossibleCounterpartyInputs": {
+      "1": 2,
+      "2": 9,
+      "4": 17,
+      "8": 19,
+      "16": 1
+    },
+    "warning": "Counts are possible views, not user probabilities. Some outputs reveal the entire other mask."
+  },
+  "monetarySplitWarning": "If packages increase in provider payout and both sides have monotone price preferences, first-match reveals the provider minimum tick on every deal. This rule is a diagnostic baseline, not approved product pricing.",
+  "unresolved": [
+    "real OT",
+    "malicious security",
+    "authenticated two-party transport",
+    "binding execution to a signed session",
+    "settlement authorization",
+    "buyer validation"
+  ]
+}

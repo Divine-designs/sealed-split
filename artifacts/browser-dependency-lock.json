@@ -1,0 +1,14 @@
+{
+  "name": "emp-wasm",
+  "version": "0.3.2",
+  "gitHead": "4910d03e2bb6bb1ee8aa943eae239dd7d7913c62",
+  "tarball": "https://registry.npmjs.org/emp-wasm/-/emp-wasm-0.3.2.tgz",
+  "integrity": "sha512-iKWSUN9D89UBfa26c++zd2UnDyfdTf3UhVg4J/JXZ336MaREZCJXhi3DGFm9gEiQyrPAgYYGdDnR9y4bzr+hlg==",
+  "mode": "mpc",
+  "sourceRebuilt": false,
+  "files": {
+    "dist/src/ts/workerCode.js": "c7ec657c9055bffd7c9fc5f974e9bc7b81e5bdaf86eaa475c5c616d7122ffa85",
+    "dist/src/ts/bristolToBinary.js": "0fed458cdb0a9f8269d12c0fdb556896a5cbf23cd1aab72a97b515ab75baa43e",
+    "LICENSE": "1109d2360abbe88a82fc27c96ac1aa97c35d16fd6d611e11883b0bb3e7794b9d"
+  }
+}

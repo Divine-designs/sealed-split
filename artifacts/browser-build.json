@@ -1,0 +1,9 @@
+{
+  "status": "Unaudited browser research build",
+  "esbuildVersion": "0.27.7",
+  "htmlBytes": 1646349,
+  "htmlSha256": "622611f12442401b72186da32c80c2d473a75e6230c516931bba4d76548b6924",
+  "backend": "emp-wasm@0.3.2 published workerCode.js",
+  "mode": "mpc",
+  "browserExecuted": false
+}

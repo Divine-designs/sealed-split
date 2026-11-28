@@ -1,0 +1,32 @@
+[
+  {
+    "name": "wrong private input length",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Own input length/bits do not match profile"
+  },
+  {
+    "name": "non-binary private input",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Own input length/bits do not match profile"
+  },
+  {
+    "name": "unknown ownership profile",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Unknown input ownership profile"
+  },
+  {
+    "name": "wrong expected artifact identity",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Artifact identity mismatch"
+  },
+  {
+    "name": "peer layout/protocol mismatch",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Peer session or artifact mismatch"
+  },
+  {
+    "name": "peer claims same role",
+    "rejectedBeforeResult": true,
+    "error": "REJECTED: Peer session or artifact mismatch"
+  }
+]

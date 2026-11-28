@@ -1,0 +1,32 @@
+{
+  "name": "private-tapeout-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "preview": "node scripts/preview-server.mjs",
+    "experiment": "node scripts/experiment.mjs",
+    "mechanism:check": "node scripts/analyze-mechanisms.mjs",
+    "settlement:prepare": "python3 scripts/prepare-settlement.py",
+    "native:prepare": "python3 scripts/prepare-native.py",
+    "native:build": "sh scripts/build-native.sh",
+    "native:check": "python3 scripts/check-native.py --exhaustive",
+    "native:posted": "python3 scripts/check-native.py --profile posted --exhaustive",
+    "native:boundaries": "python3 scripts/check-native-boundaries.py",
+    "browser:prepare": "python3 scripts/prepare-browser.py",
+    "browser:build": "node scripts/build-browser.mjs",
+    "wasm:check": "node scripts/check-wasm.mjs --exhaustive",
+    "wasm:boundaries": "node scripts/check-wasm-boundaries.mjs",
+    "session:check": "node scripts/check-session-wasm.mjs",
+    "session:prepare": "python3 scripts/prepare-session-deps.py",
+    "session:build": "node scripts/build-session.mjs",
+    "start": "node scripts/serve-hosted.mjs",
+    "release:prepare": "node scripts/build-browser.mjs && node scripts/package-hosted.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "viem": "2.57.2"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "status": "UNAUDITED_LOCAL_2PC_RESEARCH",
+  "profile": "selector",
+  "inputPairs": 256,
+  "inputCount": 8,
+  "outputCount": 5,
+  "successfulPartyExecutions": 512,
+  "sessionMismatchRejectedByBoth": true,
+  "artifactMismatchRejectedByBoth": true,
+  "interruptedPeerProducedNoResult": true,
+  "interruption": {
+    "code": 1,
+    "error": "NetIO: fflush failed: Broken pipe at /Users/you/Desktop/private-tapeout-lab/.research/emp-tool-main/emp-tool/runtime/io/net_io_channel.h:235"
+  },
+  "corruptGarblerTrials": 8,
+  "honestEvaluatorRejectedCorruption": true,
+  "faultErrors": [
+    "lambda c_gamma check failed at /Users/you/Desktop/private-tapeout-lab/.research/emp-ag2pc-main/emp-ag2pc/backend/engine.h:272"
+  ],
+  "transport": "Inherited AF_UNIX socket pairs; no listening port or remote peer authentication",
+  "inputDelivery": "Each child receives only its own 4 synthetic bits on stdin; EMP handles OT",
+  "circuitDigest": "b3ad7c96febbd9784871860dcac835b798c2ed5cabc060041f484b19f1fdcea7",
+  "layoutDigest": "4c992da5103cdc8de887627415f41aa04fd76269887c50fb6c877eb608b981ac",
+  "measurements": {
+    "minElapsedUs": 17560,
+    "maxElapsedUs": 49795,
+    "minSentBytes": 116203,
+    "maxSentBytes": 117823,
+    "executedAnds": [
+      42
+    ]
+  },
+  "limitations": [
+    "Imported implementation and local patches are unaudited",
+    "Zeroed garbled-table tests are not a proof against arbitrary malicious parties",
+    "No remote authenticated transport or wallet signatures",
+    "No replay registry or on-chain settlement",
+    "Public-output inference remains; private inputs include synthetic coins, not a user-client RNG",
+    "No public-output probability or outcome-fairness guarantee beyond the tested function"
+  ]
+}

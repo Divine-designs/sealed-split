@@ -1,0 +1,34 @@
+// Claude's review of the session-authentication increment (2026-11-17). No source file is modified.
+// Original reproducer preserved in artifacts/claude-session-review-before-fix.mjs.
+// Updated by Codex to assert rejection after the fix. Finding below is historical.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verifyEndpoint } from '../src/session.mjs';
+import { fixture, approvals, rpcFor, NOW, BLOCK } from './fixtures/session.mjs';
+
+// FINDING. src/session.mjs says it mirrors the settlement contract's signature rule. It does not.
+//   Contract (OpenZeppelin SignatureChecker 5.6.1, pinned in .research/settlement-deps):
+//       signer has code  -> ERC-1271 ONLY;   signer has no code -> ECDSA.
+//   Session check (verifyEndpoint):
+//       try ECDSA first, whatever the signer is; it never asks whether the signer has code.
+// So for a participant whose address carries code that does not answer ERC-1271 for a plain key signature
+// (for example an EOA with an EIP-7702 delegation; such delegations exist on X Layer mainnet), the session is
+// AUTHORISED here, the private computation runs and its result is revealed, and then the same key's settlement
+// signature is REJECTED on chain (contracts/test/ConsentSettlement.t.sol,
+// test_code_without_valid_1271_does_not_bypass_provider_signature). The split can never be paid.
+test('regression: code-carrying EOA approval cannot bypass ERC1271', async () => {
+  const s = fixture();
+  const signed = await approvals(s);
+  const asked = [];
+  const rpc = {
+    ...rpcFor(s),
+    // What a code-carrying, non-ERC-1271 participant looks like to a client that bothers to look:
+    getCode: async (...a) => { asked.push(['getCode', a]); return '0xef0100' + '11'.repeat(20); },
+    getBytecode: async (...a) => { asked.push(['getBytecode', a]); return '0xef0100' + '11'.repeat(20); },
+    readContract: async (call) => { asked.push(['readContract', call.functionName]); throw new Error('no isValidSignature here'); },
+  };
+  await assert.rejects(() => verifyEndpoint(s, signed[1], rpc, { now: NOW, blockNumber: BLOCK }), /rejected/);
+  assert.equal(asked[0][0], 'getBytecode');
+  assert.equal(asked[0][1][0].blockNumber, BLOCK);
+  assert.equal(asked[1][0], 'readContract');
+});

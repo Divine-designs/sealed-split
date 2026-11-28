@@ -1,0 +1,46 @@
+{
+  "scenario": "all",
+  "browser": "Edg/157.0.4341.60",
+  "steps": [
+    {
+      "at": "0.6s",
+      "name": "both test identities created",
+      "distinct": true
+    },
+    {
+      "at": "1.9s",
+      "name": "buyer created invitation",
+      "bytes": 2360,
+      "mdnsCandidates": 1,
+      "containsPrivateKeyField": false
+    },
+    {
+      "at": "2.8s",
+      "name": "provider verified invitation and created answer",
+      "bytes": 2360
+    },
+    {
+      "at": "7.3s",
+      "name": "WebRTC connected and peer authenticated on both pages",
+      "buyer": "Peer authenticated. Choose acceptable splits.",
+      "provider": "Peer authenticated. Choose acceptable splits."
+    },
+    {
+      "at": "8.2s",
+      "name": "buyer locked first",
+      "buyer": "Your choices are locked. Waiting for the other participant.",
+      "providerOutcomeYet": "No computation yet."
+    },
+    {
+      "at": "129.1s",
+      "name": "computation finished",
+      "ms": 120959,
+      "buyerOutcome": "Aborted — this is not a “no match” result. Reload both pages for a fresh test.",
+      "providerOutcome": "Aborted — this is not a “no match” result. Reload both pages for a fresh test.",
+      "sameOutcome": true,
+      "choicesCleared": true
+    }
+  ],
+  "result": "FAILED: session did not complete",
+  "pageErrors": 0
+}

@@ -1,0 +1,40 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ Bristol conversion preserves all 4096 original circuit results (36.343667ms)
+✔ batched circuits keep ownership contiguous and outputs isolated, for all input cases (20.235875ms)
+✔ conversion rejects unsupported pins, opcodes, future references and batch sizes (0.438167ms)
+✔ ascending monetary rule reveals provider cutoff on every successful buyer view (4.684833ms)
+✔ hidden-choice output still identifies thresholds at boundary inputs (1.251958ms)
+✔ hidden choice has exactly the feasibility bounds implied by a selected outcome (2.972584ms)
+✔ center-first reduces some inference but cannot promise threshold hiding (0.402417ms)
+✔ encoded NAND circuits match independent package-selection oracle, exhaustively for 1..5 packages (10.884416ms)
+✔ 32-package boundary: no match, first match, last match and multiple matches (0.564458ms)
+✔ public output can leave multiple inputs possible, but does not guarantee it (1.114458ms)
+✔ the observed input is always in its inference class; classes partition the domain (4.141791ms)
+✔ midpoint exactly reveals the other submitted input without rounding (0.684291ms)
+✔ ordered monetary splits reveal the provider threshold on every successful match (0.166791ms)
+✔ malformed netlists, unsupported gates and wrong inputs are rejected (0.54775ms)
+✔ artifact digest binds pins as well as gate bytes (0.644709ms)
+✔ both real ECDSA approvals authorize one attempt; simultaneous replay loses (21.901458ms)
+✔ every public session field affects approval; altered terms never reuse a signature (59.342292ms)
+✔ role swaps, endpoint substitution, wrong wallet, missing signatures and RPC chain mismatch fail (9.95825ms)
+✔ ERC1271 response must match magic value at pinned block; reverts fail closed (2.566917ms)
+✔ strict money, expiry, identity and circuit validation (1.529958ms)
+✔ stale funds, nonce, lifecycle, fees, payout, hook and expiry rejected before attempt is consumed (9.439542ms)
+✔ old RPC snapshot and reorganization are rejected (0.329667ms)
+✔ signed certificate binding rejects substituted, weak and conflicting SDP fingerprints (0.4645ms)
+✔ private coin bits and nonces use WebCrypto; acceptance inputs are copied (2.408459ms)
+✔ session approval has a distinct signing domain and cannot authorize a payment (1.142292ms)
+✔ pinned program and circuit identities match the actual compiled artifact (0.700667ms)
+✔ noncanonical EOA signatures rejected consistently with the settlement contract (2.366333ms)
+✔ session that expires while RPC/signature checks are pending cannot start (6.879333ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 387.3205

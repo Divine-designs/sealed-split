@@ -1,0 +1,54 @@
+{
+  "scenario": "one",
+  "browser": "Chrome/157.0.8103.79",
+  "steps": [
+    {
+      "at": "0.1s",
+      "name": "both test identities created",
+      "distinct": true
+    },
+    {
+      "at": "0.7s",
+      "name": "buyer created invitation",
+      "bytes": 2357,
+      "mdnsCandidates": 1,
+      "containsPrivateKeyField": false
+    },
+    {
+      "at": "1.0s",
+      "name": "provider verified invitation and created answer",
+      "bytes": 2225
+    },
+    {
+      "at": "1.3s",
+      "name": "WebRTC connected and peer authenticated on both pages",
+      "buyer": "Peer authenticated. Choose acceptable splits.",
+      "provider": "Peer authenticated. Choose acceptable splits."
+    },
+    {
+      "at": "2.1s",
+      "name": "buyer locked first",
+      "buyer": "Your choices are locked. Waiting for the other participant.",
+      "providerOutcomeYet": "No computation yet."
+    },
+    {
+      "at": "3.1s",
+      "name": "computation finished",
+      "ms": 1017,
+      "buyerOutcome": "The sampled split was not accepted by both. Other mutually acceptable splits may still exist.",
+      "providerOutcome": "The sampled split was not accepted by both. Other mutually acceptable splits may still exist.",
+      "sameOutcome": true,
+      "choicesCleared": true
+    },
+    {
+      "at": "3.1s",
+      "name": "no deal: payment panel stays hidden",
+      "panelHidden": [
+        true,
+        true
+      ]
+    }
+  ],
+  "result": "completed",
+  "pageErrors": 0
+}

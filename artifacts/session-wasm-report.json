@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "sessions": 4,
+  "workerExecutions": 8,
+  "runtime": "Node workers, synthetic wallet signatures, simulated read-only chain responses, local in-memory transport",
+  "actualBrowser": false,
+  "actualWebRTC": false,
+  "actualRPC": false,
+  "records": [
+    {
+      "result": "common option",
+      "partiesAgreed": true,
+      "maxPartyMs": 809.4834170000001
+    },
+    {
+      "result": "no match",
+      "partiesAgreed": true,
+      "maxPartyMs": 804.777083
+    },
+    {
+      "result": "no match",
+      "partiesAgreed": true,
+      "maxPartyMs": 810.5418750000001
+    },
+    {
+      "result": "no match",
+      "partiesAgreed": true,
+      "maxPartyMs": 807.9367910000001
+    }
+  ],
+  "limitations": [
+    "No secure remote transport claim; no live wallet signatures.",
+    "Harness knows both synthetic inputs; independent participant pages remain untested.",
+    "In-memory replay storage only; no global prevention of probing or aborts.",
+    "RPC fixture does not validate live deployment or real smart wallets."
+  ]
+}

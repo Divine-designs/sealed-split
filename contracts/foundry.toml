@@ -1,0 +1,25 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "../build/settlement-out"
+cache_path = "../build/settlement-cache"
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+fs_permissions = [{ access = "read", path = "../artifacts" }, { access = "read-write", path = "../build" }]
+allow_paths = ["../.research/settlement-deps"]
+remappings = [
+  "okx-base/=../.research/settlement-deps/okx-base/",
+  "@openzeppelin/contracts/=../.research/settlement-deps/openzeppelin/",
+  "@openzeppelin/contracts-upgradeable/=../.research/settlement-deps/openzeppelin-upgradeable/",
+  "forge-std/=../.research/settlement-deps/forge-std/"
+]
+
+[profile.default.fuzz]
+runs = 256
+
+# Explicit opt-in only: this test invokes Node via vm.ffi. Default tests do not.
+[profile.client_integration]
+test = "integration"

@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "runtime": "Node worker_threads executing the browser worker source; NOT browser validation",
+  "backend": "emp-wasm@0.3.2",
+  "mode": "mpc",
+  "completedCases": 4096,
+  "sessions": 64,
+  "workerExecutions": 128,
+  "batchSize": 64,
+  "elapsedMs": 65500.19025000001,
+  "measurements": {
+    "minPartyMs": 1008.4650419999962,
+    "maxPartyMs": 1028.3932079999977,
+    "minSentBytes": 989781,
+    "maxSentBytes": 1303957
+  },
+  "limitations": [
+    "One test host; harness knows both synthetic inputs.",
+    "No browser/device isolation claim.",
+    "No remote authentication, wallet connection, real funds or audit.",
+    "Published WASM integrity verified; source rebuild not performed."
+  ]
+}

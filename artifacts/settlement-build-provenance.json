@@ -1,0 +1,18 @@
+{
+  "status": "Tested local source provenance, not an audit or deployment",
+  "activeAdapterTests": 32,
+  "fuzzRuns": 256,
+  "historicalSpikeTests": 27,
+  "totalTests": 59,
+  "sha256": {
+    "contracts/src/ConsentSettlement.sol": "6d18ff6abab1d24248c0316575fba535f7143114fd71e2a7876fae2491aade92",
+    "contracts/test/ClaudeReviewOfConsentSettlement.t.sol": "4ad93d8bc898eb7e1517f8e049cf429693b7f515c6da883db42a1d04b7852a6e",
+    "contracts/test/ClaudeSettlementReview.t.sol": "2b7f63f220c77ec8783e0d127e4cbb6efc5a01461efa4e074aaaf5af782dc913",
+    "contracts/test/ConsentSettlement.t.sol": "0ef56b56bb046d777a950fad73ea47b9ff08487c2cca21addd1da43cd426dd92",
+    "contracts/test/reference/ClaudeSettlementEvaluator.t.sol": "8ccb46a9a926dd3e06080e6b5278a267ab0f4cfe39711d504b172c6a47c0be40",
+    "contracts/foundry.toml": "59efe8e04e1e9a6d4f97c783cea574245ef5debfb5f6c2e9258d22a11ab1dfeb",
+    "artifacts/settlement-dependencies.json": "d429b4eaa78962d31ea849d85f1d80c94178f5f81774bd20cb2932b493b0a6c4",
+    "artifacts/settlement-test-results.txt": "34db1aa951f6d9fd469aee56cecec86f1d15235c6124c96a12e058e438816e9b",
+    "contracts/test/ClaudeReviewOfFixes.t.sol": "01a4812ba8539cf1a58a12bf2b89b2569a5d48ec8502fac6954df94695e7aa9a"
+  }
+}

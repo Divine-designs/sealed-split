@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sealed Split — design preview</title>
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root{
+  --ink:#000; --paper:#fff; --graphite:#5e5e5e; --mist:#dcdcdc; --fog:#f3f3f3;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --rule:2px solid var(--ink);
+  --gutter:clamp(20px,4vw,56px);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.on-ink :focus-visible{outline-color:var(--paper)}
+[hidden]{display:none!important}
+
+/* ---------------------------------------------------- preview switcher bar */
+.preview{background:var(--fog);border-bottom:1px solid var(--mist);font-size:13px;color:var(--graphite);display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;padding:8px var(--gutter)}
+.preview b{color:var(--ink);font-weight:700}
+.preview nav{display:flex;gap:4px;flex-wrap:wrap}
+.preview button{border:1px solid var(--mist);background:var(--paper);padding:4px 10px;cursor:pointer;font-size:13px}
+.preview button[aria-current="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* --------------------------------------------------------------- shared */
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
+.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:34px;height:24px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;border-radius:0}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.btn.quiet{background:var(--paper);color:var(--ink)}
+.btn.quiet:hover{background:var(--ink);color:var(--paper)}
+.btn[disabled]{background:var(--paper);color:#8e8e8e;border-color:var(--mist);cursor:not-allowed}
+.linkish{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
+.muted{color:var(--graphite)}
+.seal{display:block;background:var(--ink);height:1.55em;transform-origin:right center}
+.seal.lift{animation:lift .5s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes lift{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.seal.lift{animation:none;transform:scaleX(0)}}
+.addr{font-family:var(--mono);font-size:.86em}
+
+/* -------------------------------------------------------------- landing */
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:var(--rule)}
+.top nav{display:flex;gap:28px;align-items:center;font-size:16px}
+.top nav a{text-decoration:none}
+.top nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);padding:clamp(40px,5.5vw,76px) 0 clamp(56px,8vw,104px);align-items:start}
+.hero h1{font-size:clamp(42px,5.2vw,72px);line-height:.96;letter-spacing:-.04em;font-weight:700;max-width:13.5ch}
+.hero .lede{font-size:clamp(18px,1.5vw,20px);line-height:1.45;max-width:40ch;margin-top:24px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+/* the demo: one side visible, the other side sealed */
+.demo{border:var(--rule);padding:clamp(18px,2.4vw,30px)}
+.demo h2{font-size:17px;font-weight:700}
+.demo .sub{font-size:15px;color:var(--graphite);margin-top:4px;max-width:44ch}
+.sheet{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px}
+.sheet .col-h{font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:var(--rule)}
+.sheet .cell{border-bottom:1px solid var(--mist);min-height:58px;display:flex;align-items:center}
+.sheet .cell.theirs{padding:0 2px}
+.sheet .cell.theirs .seal{width:100%}
+.sheet .cell.theirs .shown{font-weight:700;font-size:15px}
+.tick{display:flex;align-items:center;gap:14px;cursor:pointer;width:100%;padding:8px 0;font-size:16px}
+.tick input{position:absolute;opacity:0;width:1px;height:1px}
+.tick .box{flex:none;width:26px;height:26px;border:2px solid var(--ink);display:grid;place-items:center;background:var(--paper)}
+.tick input:checked + .box{background:var(--ink)}
+.tick input:checked + .box::after{content:"";width:12px;height:7px;border-left:3px solid var(--paper);border-bottom:3px solid var(--paper);transform:translateY(-2px) rotate(-45deg)}
+.tick input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:3px}
+.tick input:disabled ~ *{color:var(--graphite)}
+.demo .act{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.verdict{margin-top:20px;padding-top:18px;border-top:var(--rule);min-height:88px}
+.verdict strong{display:block;font-size:24px;line-height:1.15;letter-spacing:-.02em}
+.verdict span{display:block;margin-top:6px;font-size:15px;color:var(--graphite);max-width:46ch}
+
+.band{border-top:var(--rule);padding:clamp(48px,7vw,96px) 0}
+.band .wrap > h2{font-size:clamp(30px,3.6vw,46px);line-height:1.02;letter-spacing:-.03em;font-weight:700;max-width:18ch}
+.band .wrap > .intro{margin-top:16px;max-width:56ch;color:var(--graphite)}
+.steps{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.steps li{padding:0 26px 0 0}
+.steps li + li{padding-left:26px;border-left:var(--rule)}
+.steps .n{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.04em}
+.steps h3{font-size:19px;font-weight:700;margin-top:18px}
+.steps p{font-size:16px;margin-top:8px;color:var(--graphite)}
+table.learn{width:100%;border-collapse:collapse;margin-top:40px;font-size:16px}
+table.learn th,table.learn td{text-align:left;vertical-align:top;padding:16px 20px 16px 0;border-bottom:1px solid var(--mist)}
+table.learn thead th{border-bottom:var(--rule);font-size:15px}
+table.learn th[scope=row]{font-weight:400;color:var(--graphite);width:26%}
+table.learn td:last-child{font-weight:700}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,88px);margin-top:40px}
+.plain{list-style:none;margin:0;padding:0}
+.plain li{padding:14px 0;border-bottom:1px solid var(--mist);max-width:58ch}
+.plain li:first-child{border-top:var(--rule)}
+.fact dt{font-size:14px;color:var(--graphite)}
+.fact dd{margin:2px 0 18px;font-weight:700;overflow-wrap:anywhere}
+.end{background:var(--ink);color:var(--paper);padding:clamp(48px,7vw,88px) 0}
+.end h2{font-size:clamp(32px,4.4vw,58px);line-height:.98;letter-spacing:-.035em;max-width:16ch}
+.end .cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
+.end .btn{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.end .btn:hover{background:var(--ink);color:var(--paper)}
+.end .btn.quiet{background:var(--ink);color:var(--paper)}
+.end .btn.quiet:hover{background:var(--paper);color:var(--ink)}
+.end small{display:block;margin-top:44px;font-size:14px;color:#b9b9b9;max-width:70ch}
+
+/* ------------------------------------------------------------------ app */
+.app{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:calc(100vh - 42px)}
+.rail{background:var(--ink);color:var(--paper);padding:26px 26px 32px;display:flex;flex-direction:column;gap:34px}
+.rail .brand{color:var(--paper)}
+.who{font-size:14px;line-height:1.4}
+.who b{display:block;font-size:17px}
+.who .addr{color:#bdbdbd}
+.progress{list-style:none;margin:0;padding:0}
+.progress li{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;padding:14px 0;border-top:1px solid #3a3a3a}
+.progress li:last-child{border-bottom:1px solid #3a3a3a}
+.progress button{all:unset;display:contents;cursor:pointer}
+.progress .mark{width:34px;height:34px;border:2px solid #7a7a7a;display:grid;place-items:center;font-weight:700;font-size:15px;color:#9a9a9a}
+.progress .name{font-size:16px;color:#9a9a9a;padding-top:5px}
+.progress .name small{display:block;font-size:13px;color:#8a8a8a;margin-top:2px}
+.progress li.done .mark{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.progress li.done .name{color:var(--paper)}
+.progress li.now .mark{border-color:var(--paper);color:var(--paper)}
+.progress li.now .name{color:var(--paper);font-weight:700}
+.rail .foot{margin-top:auto;font-size:13px;color:#a8a8a8;line-height:1.45}
+.stage{padding:clamp(28px,5vw,64px) var(--gutter) 64px;max-width:860px}
+.stage .count{font-size:15px;color:var(--graphite)}
+.stage h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:10px;max-width:18ch}
+.stage .help{margin-top:16px;max-width:54ch;color:var(--graphite)}
+.stage .body{margin-top:34px}
+.stage .go{margin-top:34px;display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap}
+.notice{margin-top:26px;border-left:6px solid var(--ink);padding:4px 0 4px 16px;max-width:60ch}
+.field{display:block;margin-top:22px;max-width:520px}
+.field span{display:block;font-size:15px;font-weight:700}
+.field small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.field input,.field select{display:block;width:100%;margin-top:8px;height:52px;border:2px solid var(--ink);padding:0 14px;font:inherit;background:var(--paper);border-radius:0}
+.choice{display:grid;grid-template-columns:26px 1fr;gap:16px;align-items:start;padding:20px 0;border-top:1px solid var(--mist);cursor:pointer;max-width:640px}
+.choice:first-of-type{border-top:var(--rule)}
+.choice:last-of-type{border-bottom:var(--rule)}
+.choice input{position:absolute;opacity:0}
+.choice .dot{width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.choice input:checked + .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.choice input:focus-visible + .dot{outline:3px solid var(--ink);outline-offset:3px}
+.choice b{display:block;font-size:19px}
+.choice small{display:block;font-size:15px;color:var(--graphite);margin-top:2px}
+.ticket{margin-top:30px;border:var(--rule);max-width:640px}
+.ticket .row{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:13px 18px;border-top:1px solid var(--mist);font-size:16px}
+.ticket .row:first-child{border-top:0;background:var(--ink);color:var(--paper);font-weight:700}
+.ticket .row dt{color:var(--graphite)}
+.ticket .row:first-child dt{color:#bdbdbd}
+.ticket .row dd{margin:0;overflow-wrap:anywhere}
+.share{margin-top:22px;max-width:640px}
+.share input{width:100%;height:52px;border:2px solid var(--ink);border-right:0;padding:0 14px;font-family:var(--mono);font-size:14px;border-radius:0;min-width:0}
+.share .rowx{display:flex}
+.share .btn{flex:none}
+.splits{max-width:720px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:24px}
+.splits .col-h{font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:var(--rule)}
+.splits .cell{border-bottom:1px solid var(--mist);min-height:74px;display:flex;align-items:center}
+.splits .tick{align-items:flex-start;padding:14px 0}
+.splits .tick b{display:block;font-size:18px}
+.splits .tick small{display:block;font-size:15px;color:var(--graphite)}
+.splits .cell.theirs .seal{width:100%;height:30px}
+.outcome{border:var(--rule);padding:26px;max-width:720px}
+.outcome.deal{background:var(--ink);color:var(--paper)}
+.outcome strong{display:block;font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.03em}
+.outcome p{margin-top:10px;max-width:52ch}
+.outcome.deal p{color:#cfcfcf}
+.receipt{max-width:560px;border-top:var(--rule);margin-top:6px}
+.receipt .line{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid var(--mist);font-size:17px}
+.receipt .line b{font-size:22px;letter-spacing:-.01em}
+.receipt .line.small{font-size:15px;color:var(--graphite)}
+.receipt .line.small b{font-size:15px;font-weight:400;color:var(--ink)}
+.checks{list-style:none;margin:28px 0 0;padding:0;max-width:560px}
+.checks li{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid var(--mist);font-size:16px}
+.checks li:first-child{border-top:var(--rule)}
+.checks .m{flex:none;color:var(--graphite)}
+.checks li.ok .m{color:var(--ink);font-weight:700}
+.statusline{margin-top:30px;font-size:15px;color:var(--graphite);max-width:60ch}
+details.adv{margin-top:40px;max-width:640px;font-size:15px}
+details.adv summary{cursor:pointer;color:var(--graphite)}
+details.adv p{margin-top:10px;color:var(--graphite)}
+
+/* ------------------------------------------------------------ small screens */
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr;row-gap:36px}
+  .steps li:nth-child(3){padding-left:0;border-left:0}
+  .twocol{grid-template-columns:1fr}
+  .app{grid-template-columns:1fr}
+  .rail{padding:16px var(--gutter);gap:14px}
+  .rail .who,.rail .foot{display:none}
+  .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .progress li{display:block;padding:0;border:0!important}
+  .progress .mark{width:100%;height:8px;border-width:0;background:#4a4a4a;font-size:0}
+  .progress li.done .mark,.progress li.now .mark{background:var(--paper)}
+  .progress .name{font-size:12px;padding-top:6px}
+  .progress .name small{display:none}
+}
+@media (max-width:560px){
+  .top nav a:not(.btn){display:none}
+  .steps{grid-template-columns:1fr}
+  .steps li,.steps li + li{padding:0;border-left:0}
+  .sheet,.splits{column-gap:12px}
+  table.learn thead{position:absolute;left:-9999px}
+  table.learn,table.learn tbody,table.learn tr,table.learn th,table.learn td{display:block;width:auto}
+  table.learn tr{padding:18px 0;border-bottom:1px solid var(--mist)}
+  table.learn tr:first-child{border-top:var(--rule)}
+  table.learn th[scope=row]{width:auto;padding:0;border:0;color:var(--ink);font-weight:700;font-size:18px}
+  table.learn td{padding:10px 0 0;border:0}
+  table.learn td::before{content:attr(data-label);display:block;font-size:13px;font-weight:400;color:var(--graphite)}
+  .ticket .row{grid-template-columns:1fr;gap:2px}
+}
+</style>
+</head>
+<body>
+
+<div class="preview" role="region" aria-label="Design preview controls">
+  <span><b>Design preview.</b> Nothing here is connected to a wallet or a chain.</span>
+  <nav aria-label="Screens">
+    <button data-go="landing">Landing</button>
+    <button data-go="app-1">App 1 Connect</button>
+    <button data-go="app-2">App 2 Job</button>
+    <button data-go="app-2b">App 2 Invite</button>
+    <button data-go="app-3">App 3 Agree</button>
+    <button data-go="app-3r">App 3 Result</button>
+    <button data-go="app-4">App 4 Pay</button>
+  </nav>
+</div>
+
+<!-- =============================================================== LANDING -->
+<div id="landing">
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="#" data-go="landing">
+        <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8"/><rect x="12" y="14" width="22" height="8"/><rect x="12" y="1" width="10" height="22" fill="#fff" stroke="#000" stroke-width="2"/></svg>
+        Sealed Split
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#learn">What each side learns</a>
+        <a class="btn" href="#" data-go="app-1">Open the app</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>Agree on a payout without showing your limit.</h1>
+        <p class="lede">When a job ends in a dispute, each side privately ticks the splits it would accept. One split is drawn. If you both ticked it, the escrow pays it. If not, your ticks stay sealed and the dispute goes to the judge as before.</p>
+        <div class="cta">
+          <a class="btn" href="#" data-go="app-1">Start a settlement</a>
+          <a class="btn quiet" href="#" data-go="app-2">Open an invitation</a>
+        </div>
+      </div>
+
+      <div class="demo" aria-labelledby="demo-h">
+        <h2 id="demo-h">Try it. You are the buyer.</h2>
+        <p class="sub">Tick what you would accept, then draw. The provider has already answered. You cannot see how.</p>
+        <div class="sheet" id="demo-sheet">
+          <div class="col-h">You would accept</div><div class="col-h">Provider would accept</div>
+        </div>
+        <div class="act">
+          <button class="btn" id="demo-draw">Draw one split</button>
+          <button class="linkish" id="demo-reset" hidden>Start over</button>
+        </div>
+        <div class="verdict" id="demo-verdict" role="status" aria-live="polite">
+          <strong>Nothing drawn yet.</strong>
+          <span>One split is picked at random. Your ticks cannot change which one.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="band" id="how"><div class="wrap">
+    <h2>Four steps, one link to share.</h2>
+    <ol class="steps">
+      <li><div class="n">1</div><h3>Fund the job</h3><p>The buyer opens a job and puts the payment in escrow. Nobody can take it out alone.</p></li>
+      <li><div class="n">2</div><h3>Send one link</h3><p>The buyer sends the provider a link. The page checks who sent it before asking for anything.</p></li>
+      <li><div class="n">3</div><h3>Tick in private</h3><p>Each of you ticks the splits you could live with. Your ticks stay in your own browser.</p></li>
+      <li><div class="n">4</div><h3>Pay if you agree</h3><p>If you both ticked the drawn split, you each approve it and the escrow pays both sides.</p></li>
+    </ol>
+  </div></section>
+
+  <section class="band" id="learn"><div class="wrap">
+    <h2>What the other side learns about you.</h2>
+    <p class="intro">Ordinary haggling puts every offer on the table, including the ones that failed. This does not.</p>
+    <table class="learn">
+      <thead><tr><th scope="col"></th><th scope="col">Haggling in the open</th><th scope="col">Sealed Split</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">When you reach a deal</th><td data-label="Haggling in the open">They have seen every offer you made on the way.</td><td data-label="Sealed Split">They learn you accepted that one split.</td></tr>
+        <tr><th scope="row">When you do not</th><td data-label="Haggling in the open">They know how far you were willing to go, and so does the judge.</td><td data-label="Sealed Split">They learn there was no deal on this draw.</td></tr>
+        <tr><th scope="row">Whether bluffing helps</th><td data-label="Haggling in the open">Yes. The first number sets the price.</td><td data-label="Sealed Split">No. Your ticks cannot move the draw.</td></tr>
+        <tr><th scope="row">How often it finds a deal</th><td data-label="Haggling in the open">Whenever one exists, if both keep conceding.</td><td data-label="Sealed Split">Less often. One draw can miss a split you would both have taken.</td></tr>
+      </tbody>
+    </table>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>The rule is public. Your answers are not.</h2>
+    <div class="twocol">
+      <div>
+        <p style="max-width:52ch">The rule that compares your answers is a small circuit of 39 logic gates, published on X Layer through TapeOut. Anyone can read it and nobody can change it. Your two browsers run it together, so neither answer is sent to us.</p>
+        <dl class="fact" style="margin-top:28px">
+          <dt>Circuit</dt><dd>Published at launch</dd>
+          <dt>Processor on X Layer</dt><dd class="addr">0xb00f10bb4b2f32c561bf90e205e543d0a2395971</dd>
+          <dt>Network</dt><dd>X Layer</dd>
+        </dl>
+      </div>
+      <div>
+        <h3 style="font-size:19px;margin-bottom:14px">What it does not do</h3>
+        <ul class="plain">
+          <li>It does not guarantee a deal. One draw can miss a split you both wanted.</li>
+          <li>It does not force payment. After a match, each of you still approves the payout.</li>
+          <li>It does not hide the final amount. A settled payout is public on chain.</li>
+          <li>It has not been audited. Use small amounts.</li>
+        </ul>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="end on-ink"><div class="wrap">
+    <h2>Settle it before someone else decides.</h2>
+    <div class="cta">
+      <a class="btn" href="#" data-go="app-1">Start a settlement</a>
+      <a class="btn quiet" href="#" data-go="app-2">Open an invitation</a>
+    </div>
+    <small>Sealed Split is an unaudited prototype built for the X Layer TapeOut Accelerate hackathon. A judge named when the job is opened decides the dispute if you do not settle.</small>
+  </div></section>
+</div>
+
+<!-- =================================================================== APP -->
+<div id="app" class="app" hidden>
+  <aside class="rail on-ink">
+    <a class="brand" href="#" data-go="landing">
+      <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8" fill="#fff"/><rect x="12" y="14" width="22" height="8" fill="#fff"/><rect x="12" y="1" width="10" height="22" fill="#000" stroke="#fff" stroke-width="2"/></svg>
+      Sealed Split
+    </a>
+    <div class="who" id="who"><span>Not connected</span></div>
+    <ol class="progress" id="progress" aria-label="Progress">
+      <li data-step="1"><button data-go="app-1"><span class="mark">1</span><span class="name">Connect<small>Your wallet</small></span></button></li>
+      <li data-step="2"><button data-go="app-2"><span class="mark">2</span><span class="name">Job<small>Open or join</small></span></button></li>
+      <li data-step="3"><button data-go="app-3"><span class="mark">3</span><span class="name">Agree in private<small>Tick your splits</small></span></button></li>
+      <li data-step="4"><button data-go="app-4"><span class="mark">4</span><span class="name">Pay<small>Approve and settle</small></span></button></li>
+    </ol>
+    <p class="foot">Unaudited prototype. If you do not settle, the judge named on the job decides.</p>
+  </aside>
+
+  <main class="stage" id="stage">
+
+    <!-- 1 CONNECT -->
+    <section data-screen="app-1" hidden>
+      <p class="count">Step 1 of 4</p>
+      <h1>Connect your wallet.</h1>
+      <p class="help">We check the network first. Connecting only tells this page which account is yours. It does not move money.</p>
+      <div class="go">
+        <button class="btn" data-go="app-2">Connect wallet</button>
+        <span class="muted">Network: X Layer</span>
+      </div>
+      <p class="statusline" role="status">Not connected yet.</p>
+      <details class="adv"><summary>Advanced setup</summary><p>Operators can load a different deployment here. Most people never need this.</p></details>
+    </section>
+
+    <!-- 2 JOB: choose -->
+    <section data-screen="app-2" hidden>
+      <p class="count">Step 2 of 4</p>
+      <h1>Which job is this about?</h1>
+      <p class="help">A job holds the payment in escrow until you settle or the judge decides.</p>
+      <div class="body" id="job-pick">
+        <label class="choice"><input type="radio" name="jobmode" value="open" checked><span class="dot"></span><span><b>I am paying, and I want to open a job</b><small>You name the provider and put the payment in escrow.</small></span></label>
+        <label class="choice"><input type="radio" name="jobmode" value="join"><span class="dot"></span><span><b>I was sent a link or a job number</b><small>Join a job that someone else opened.</small></span></label>
+      </div>
+      <div id="job-open">
+        <label class="field"><span>Provider's wallet address</span><input class="addr" placeholder="0x…" aria-label="Provider's wallet address"></label>
+        <label class="field"><span>What is the job?</span><input placeholder="Landing page build" aria-label="What is the job?"></label>
+        <label class="field"><span>How long should the escrow stay open?</span><small>After this, the payment can be returned to you.</small><select aria-label="How long should the escrow stay open?"><option>2 hours</option><option>1 day</option><option>7 days</option></select></label>
+      </div>
+      <div id="job-join" hidden>
+        <label class="field"><span>Invitation link or job number</span><small>Paste whatever the other person sent you.</small><input placeholder="https://… or Job 12" aria-label="Invitation link or job number"></label>
+      </div>
+      <div class="go">
+        <button class="btn" data-go="app-2b">Review and open the job</button>
+        <span class="muted">Your wallet will ask you to confirm.</span>
+      </div>
+    </section>
+
+    <!-- 2 JOB: funded, invite the other side -->
+    <section data-screen="app-2b" hidden>
+      <p class="count">Step 2 of 4</p>
+      <h1>The job is funded. Invite the provider.</h1>
+      <p class="help">Send one link. The provider's page checks that it really came from you before asking them for anything.</p>
+      <dl class="ticket" id="ticket">
+        <div class="row"><dt>Job 12</dt><dd>Funded, waiting for the provider</dd></div>
+        <div class="row"><dt>In escrow</dt><dd><b>0.50 USDT</b></dd></div>
+        <div class="row"><dt>Buyer</dt><dd><span class="addr">0x7099…79C8</span> (you)</dd></div>
+        <div class="row"><dt>Provider</dt><dd class="addr">0x3C44…93BC</dd></div>
+        <div class="row"><dt>Closes in</dt><dd>1 hour 58 minutes</dd></div>
+        <div class="row"><dt>If you don't settle</dt><dd>Judge <span class="addr">0xf39F…2266</span> decides all or nothing</dd></div>
+      </dl>
+      <div class="share">
+        <label class="field" style="max-width:none;margin-top:26px"><span>Send this link to the provider</span><small>It cannot be used to move money.</small></label>
+        <div class="rowx"><input readonly value="https://sealedsplit.example/app#i=8Qe2…k41" aria-label="Invitation link"><button class="btn">Copy link</button></div>
+      </div>
+      <div class="go">
+        <button class="btn" data-go="app-3">Continue</button>
+        <span class="muted">Waiting for the provider to open the link.</span>
+      </div>
+    </section>
+
+    <!-- 3 AGREE -->
+    <section data-screen="app-3" hidden>
+      <p class="count">Step 3 of 4</p>
+      <h1>Tick every split you would accept.</h1>
+      <p class="help">One split will be drawn. Your ticks cannot change which one, so the honest answer is your best answer. They never leave this browser.</p>
+      <div class="body splits" id="app-splits">
+        <div class="col-h">You would accept</div><div class="col-h">Their answer</div>
+      </div>
+      <div class="go">
+        <button class="btn" data-go="app-3r">Lock my choices</button>
+        <span class="muted">The provider is connected and choosing.</span>
+      </div>
+      <p class="notice">This is your first attempt on this job. A second attempt needs both of you to agree to it, and reveals a little more each time.</p>
+    </section>
+
+    <!-- 3 RESULT -->
+    <section data-screen="app-3r" hidden>
+      <p class="count">Step 3 of 4</p>
+      <h1>The draw is done.</h1>
+      <div class="body">
+        <div class="outcome deal" id="outcome">
+          <strong>You both accepted this split.</strong>
+          <p>Provider gets 0.294 USDT. You get 0.20 USDT back. Nothing is paid until you each approve it.</p>
+        </div>
+      </div>
+      <div class="go">
+        <button class="btn" data-go="app-4">Review the payment</button>
+        <button class="linkish" id="flip-outcome">Show the no-deal version</button>
+      </div>
+    </section>
+
+    <!-- 4 PAY -->
+    <section data-screen="app-4" hidden>
+      <p class="count">Step 4 of 4</p>
+      <h1>Approve the exact payment.</h1>
+      <p class="help">Check the amounts. Approving is separate from agreeing, and you can still say no.</p>
+      <div class="body">
+        <div class="receipt">
+          <div class="line"><span>Provider receives</span><b>0.294 USDT</b></div>
+          <div class="line"><span>You receive back</span><b>0.200 USDT</b></div>
+          <div class="line small"><span>Platform fee</span><b>0.003 USDT</b></div>
+          <div class="line small"><span>Judge's fee</span><b>0.003 USDT</b></div>
+          <div class="line small"><span>Approval expires</span><b>in 28 minutes</b></div>
+        </div>
+        <label class="tick" style="margin-top:26px;max-width:560px"><input type="checkbox" id="consent"><span class="box"></span><span>I approve this exact payout.</span></label>
+        <ul class="checks">
+          <li class="ok"><span>Provider recorded its claim for this amount</span><span class="m">Done</span></li>
+          <li id="chk-mine"><span>Your approval</span><span class="m">Waiting for you</span></li>
+          <li class="ok"><span>Provider's approval, checked by this page</span><span class="m">Done</span></li>
+        </ul>
+      </div>
+      <div class="go">
+        <button class="btn" id="sign" disabled>Sign my approval</button>
+        <button class="btn quiet" id="settle" disabled>Pay both sides</button>
+      </div>
+      <p class="statusline" id="pay-status" role="status">Tick the box to approve.</p>
+      <details class="adv"><summary>Changed your mind?</summary><p>You can cancel an approval you already sent. The job stays in escrow and the judge can still decide.</p></details>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const splits = [
+    { you: 'Provider gets 25%', pct: 25, a: '0.1225', b: '0.375' },
+    { you: 'Provider gets 50%', pct: 50, a: '0.245', b: '0.25' },
+    { you: 'Provider gets 75%', pct: 75, a: '0.3675', b: '0.125' },
+    { you: 'Provider gets 100%', pct: 100, a: '0.49', b: '0' },
+  ];
+  /* ---- screen switching (design preview only) */
+  function go(name) {
+    const app = name.startsWith('app');
+    $('#landing').hidden = app; $('#app').hidden = !app;
+    $$('.preview button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === name)));
+    if (app) {
+      $$('[data-screen]').forEach((s) => { s.hidden = s.dataset.screen !== name; });
+      const n = parseInt(name.replace('app-', ''), 10);
+      $$('#progress li').forEach((li) => { const k = Number(li.dataset.step); li.className = k < n ? 'done' : k === n ? 'now' : ''; li.querySelector('.mark').textContent = k < n ? '✓' : String(k); });
+      $('#who').innerHTML = n > 1 ? '<b>You are the buyer</b><span class="addr">0x7099…79C8</span>' : '<span>Not connected</span>';
+    }
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t) { e.preventDefault(); go(t.dataset.go); } });
+  /* ---- landing demo: you see your side; theirs is sealed */
+  const theirs = [false, true, true, true];           // the provider's sealed answer
+  const sheet = $('#demo-sheet');
+  splits.forEach((s, i) => {
+    sheet.insertAdjacentHTML('beforeend', `<div class="cell"><label class="tick"><input type="checkbox" data-i="${i}" ${i < 2 ? 'checked' : ''}><span class="box"></span><span>${s.you}</span></label></div><div class="cell theirs" data-t="${i}"><span class="seal" role="img" aria-label="Sealed"></span></div>`);
+  });
+  const verdict = $('#demo-verdict');
+  $('#demo-draw').onclick = () => {
+    const r = Math.floor(Math.random() * 4), mine = $(`#demo-sheet input[data-i="${r}"]`).checked, deal = mine && theirs[r];
+    $$('#demo-sheet input').forEach((x) => { x.disabled = true; });
+    if (deal) {
+      const cell = $(`#demo-sheet [data-t="${r}"]`); cell.querySelector('.seal').classList.add('lift');
+      setTimeout(() => { cell.innerHTML = '<span class="shown">Accepted</span>'; }, 480);
+      verdict.innerHTML = `<strong>Deal. Provider gets ${splits[r].pct}%.</strong><span>You both ticked the split that was drawn. Every other answer stays sealed.</span>`;
+    } else {
+      verdict.innerHTML = '<strong>No deal on this draw.</strong><span>You are not told which split was drawn. Their ticks stay sealed, and so do yours.</span>';
+    }
+    $('#demo-draw').disabled = true; $('#demo-reset').hidden = false;
+  };
+  $('#demo-reset').onclick = () => {
+    $$('#demo-sheet .cell.theirs').forEach((c) => { c.innerHTML = '<span class="seal" role="img" aria-label="Sealed"></span>'; });
+    $$('#demo-sheet input').forEach((x) => { x.disabled = false; });
+    verdict.innerHTML = '<strong>Nothing drawn yet.</strong><span>One split is picked at random. Your ticks cannot change which one.</span>';
+    $('#demo-draw').disabled = false; $('#demo-reset').hidden = true;
+  };
+  /* ---- app step 3 rows */
+  const as = $('#app-splits');
+  splits.forEach((s, i) => {
+    as.insertAdjacentHTML('beforeend', `<div class="cell"><label class="tick"><input type="checkbox" ${i > 0 && i < 3 ? 'checked' : ''}><span class="box"></span><span><b>Provider gets ${s.a} USDT</b><small>You get ${s.b} USDT back</small></span></label></div><div class="cell theirs"><span class="seal" role="img" aria-label="Sealed"></span></div>`);
+  });
+  /* ---- job mode */
+  $$('input[name=jobmode]').forEach((r) => r.onchange = () => { if (!r.checked) return; const open = r.value === 'open'; $('#job-open').hidden = !open; $('#job-join').hidden = open; document.querySelector('[data-screen="app-2"] .go .btn').textContent = open ? 'Review and open the job' : 'Find the job'; });
+  /* ---- result flip */
+  let dealShown = true;
+  $('#flip-outcome').onclick = () => {
+    dealShown = !dealShown; const o = $('#outcome');
+    o.className = 'outcome' + (dealShown ? ' deal' : '');
+    o.innerHTML = dealShown
+      ? '<strong>You both accepted this split.</strong><p>Provider gets 0.294 USDT. You get 0.20 USDT back. Nothing is paid until you each approve it.</p>'
+      : '<strong>No deal on this draw.</strong><p>You are not told which split was drawn. Your ticks and theirs stay sealed. The job stays in escrow, and the judge can still decide.</p>';
+    $('#flip-outcome').textContent = dealShown ? 'Show the no-deal version' : 'Show the deal version';
+    $('[data-screen="app-3r"] .go .btn').hidden = !dealShown;
+  };
+  /* ---- pay */
+  $('#consent').onchange = (e) => { $('#sign').disabled = !e.target.checked; $('#pay-status').textContent = e.target.checked ? 'Ready to sign.' : 'Tick the box to approve.'; };
+  $('#sign').onclick = () => { $('#chk-mine').className = 'ok'; $('#chk-mine .m').textContent = 'Done'; $('#chk-mine span:first-child').textContent = 'Your approval, signed and sent'; $('#sign').disabled = true; $('#settle').disabled = false; $('#settle').classList.remove('quiet'); $('#pay-status').textContent = 'Both approvals are in. Either of you can now pay both sides.'; };
+  $('#settle').onclick = () => { $('#pay-status').textContent = 'Paid. Provider received 0.294 USDT and you received 0.200 USDT back.'; $('#settle').disabled = true; };
+  go('landing');
+})();
+</script>
+</body>
+</html>

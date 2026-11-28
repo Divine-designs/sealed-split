@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private TapeOut — browser engine check</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:48px auto;padding:0 24px;background:#fafafa;color:#202020}
+h1{font-size:28px}button{font:inherit;padding:8px 14px;margin:4px;border:1px solid #777;background:white;border-radius:4px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}pre{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;padding:20px;background:#eee}
+</style>
+<h1>Private TapeOut browser engine check</h1>
+<p>Local engineering harness. Two Web Workers receive separate synthetic inputs and run the posted-price circuit. This is not a customer app, security audit or remote-session test.</p>
+<p id="status" role="status">Loading the pinned WebAssembly engine…</p>
+<button id="smoke" data-run>Run eight cases</button>
+<button id="exhaustive" data-run>Run all 4,096 cases</button>
+<button id="cancel">Cancel current run</button>
+<button id="download">Download report</button>
+<pre id="report">No run yet.</pre>
+<!-- BUNDLE -->
+</html>

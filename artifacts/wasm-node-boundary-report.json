@@ -1,0 +1,31 @@
+{
+  "runtime": "Node workers with unchanged browser worker source, NOT a browser test",
+  "checks": [
+    {
+      "name": "wrong input length",
+      "rejected": true
+    },
+    {
+      "name": "nonbinary input",
+      "rejected": true
+    },
+    {
+      "name": "corrupt-frame",
+      "honestPartyReturnedNoResult": true,
+      "reason": "Private backend rejected the computation",
+      "interpretation": "Rejected/cancelled by backend or adapter"
+    },
+    {
+      "name": "disconnect",
+      "honestPartyReturnedNoResult": true,
+      "reason": "Private execution cancelled",
+      "interpretation": "Rejected/cancelled by backend or adapter"
+    },
+    {
+      "name": "invalid-channel",
+      "honestPartyReturnedNoResult": true,
+      "reason": "Invalid protocol channel",
+      "interpretation": "Rejected/cancelled by backend or adapter"
+    }
+  ]
+}

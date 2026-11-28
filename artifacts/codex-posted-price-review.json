@@ -1,0 +1,42 @@
+{
+  "status": "Independent ideal-function analysis; not a live success forecast",
+  "packages": 4,
+  "assumptions": [
+    "independent uniform monotone cutoffs s,b in 0..3",
+    "uniform tick independent of reports",
+    "single round",
+    "utilities relative to fixed fallback; no information value or future bargaining"
+  ],
+  "conditionalSuccessGivenOverlap": "1/2",
+  "unconditionalSuccessUnderSamePrior": "5/16",
+  "possibleSuccessRatesForAnOverlappingPair": [
+    "1/4",
+    "1/2",
+    "3/4",
+    "1"
+  ],
+  "bestFixedPriceConditionalSuccessUnderSamePrior": "3/5",
+  "noDealCounterexample": {
+    "ownAcceptance": "all four",
+    "otherPossibleCutoffs": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "uniformPrior": [
+      "1/4",
+      "1/4",
+      "1/4",
+      "1/4"
+    ],
+    "posteriorAfterNoDeal": [
+      "0",
+      "1/6",
+      "1/3",
+      "1/2"
+    ]
+  },
+  "truthfulnessChecks": 16384,
+  "claim": "Truthful acceptance is weakly dominant in the stated ideal one-shot payoff model, not a guarantee of honest real-world behavior."
+}

@@ -1,0 +1,1063 @@
+{
+  "packages": 5,
+  "interpretation": "Counts of distinct reachable own-input/output views, not frequencies or privacy guarantees.",
+  "assumption": "Monotone declared preferences; randomized rule exposes only the chosen option, not its hidden random coins.",
+  "limitations": [
+    "Cryptographic transcripts, side channels and repeated attempts are not modeled.",
+    "Hidden random choice can still identify a threshold, especially at boundaries.",
+    "Its support sets do not measure Bayesian inference; output probabilities can shift beliefs.",
+    "Publicly revealing a random priority order also reveals why earlier choices lost; this model does not apply to that protocol.",
+    "Hidden unbiased randomness, input binding and selective-abort handling remain engineering work.",
+    "Declared thresholds need not be truthful valuations."
+  ],
+  "rules": {
+    "ascending": {
+      "status": "Existing diagnostic baseline, not an approved product rule",
+      "publicOrder": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "roles": {
+        "buyer": {
+          "successfulViews": 15,
+          "successfulViewsIdentifyingThreshold": 15,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": -1,
+              "observed": null,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 2,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                2
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": 2,
+              "possible": [
+                2
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                3
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                5
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 2,
+              "possible": [
+                2
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 3,
+              "possible": [
+                3
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            }
+          ]
+        },
+        "provider": {
+          "successfulViews": 5,
+          "successfulViewsIdentifyingThreshold": 1,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                -1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                -1,
+                0
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 5,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            }
+          ]
+        }
+      }
+    },
+    "center-first": {
+      "status": "Analysis only; not implemented in private backend",
+      "publicOrder": [
+        2,
+        1,
+        3,
+        0,
+        4
+      ],
+      "roles": {
+        "buyer": {
+          "successfulViews": 8,
+          "successfulViewsIdentifyingThreshold": 4,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": -1,
+              "observed": null,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                3
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                5
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 3,
+              "possible": [
+                3
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            }
+          ]
+        },
+        "provider": {
+          "successfulViews": 8,
+          "successfulViewsIdentifyingThreshold": 4,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                -1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 0,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 0,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                -1,
+                0
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 5,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            }
+          ]
+        }
+      }
+    },
+    "hidden-random-choice": {
+      "status": "Analysis only; not implemented in private backend",
+      "publicOrder": null,
+      "roles": {
+        "buyer": {
+          "successfulViews": 15,
+          "successfulViewsIdentifyingThreshold": 5,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": -1,
+              "observed": null,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                3,
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 2,
+              "observed": 1,
+              "possible": [
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                4,
+                5
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": 1,
+              "possible": [
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                5
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 0,
+              "possible": [
+                0
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": 1,
+              "possible": [
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 2,
+              "possible": [
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 3,
+              "possible": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            }
+          ]
+        },
+        "provider": {
+          "successfulViews": 15,
+          "successfulViewsIdentifyingThreshold": 5,
+          "noMatchViews": 6,
+          "noMatchViewsIdentifyingThreshold": 1,
+          "views": [
+            {
+              "own": 0,
+              "observed": null,
+              "possible": [
+                -1
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 0,
+              "observed": 0,
+              "possible": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 1,
+              "possible": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 0,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 1,
+              "observed": null,
+              "possible": [
+                -1,
+                0
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 1,
+              "possible": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 1,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 2,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 2,
+              "possible": [
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 2,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 3,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 3,
+              "possible": [
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 3,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 4,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3
+              ],
+              "identifiesThreshold": false
+            },
+            {
+              "own": 4,
+              "observed": 4,
+              "possible": [
+                4
+              ],
+              "identifiesThreshold": true
+            },
+            {
+              "own": 5,
+              "observed": null,
+              "possible": [
+                -1,
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "identifiesThreshold": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

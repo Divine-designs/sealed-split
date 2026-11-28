@@ -1,0 +1,51 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ Bristol conversion preserves all 4096 original circuit results (40.162417ms)
+✔ batched circuits keep ownership contiguous and outputs isolated, for all input cases (20.816208ms)
+✔ conversion rejects unsupported pins, opcodes, future references and batch sizes (0.462541ms)
+✔ regression: code-carrying EOA approval cannot bypass ERC1271 (8.58575ms)
+✔ ascending monetary rule reveals provider cutoff on every successful buyer view (4.792625ms)
+✔ hidden-choice output still identifies thresholds at boundary inputs (1.276167ms)
+✔ hidden choice has exactly the feasibility bounds implied by a selected outcome (2.784ms)
+✔ center-first reduces some inference but cannot promise threshold hiding (0.357917ms)
+✔ encoded NAND circuits match independent package-selection oracle, exhaustively for 1..5 packages (11.036666ms)
+✔ 32-package boundary: no match, first match, last match and multiple matches (0.540958ms)
+✔ public output can leave multiple inputs possible, but does not guarantee it (1.048291ms)
+✔ the observed input is always in its inference class; classes partition the domain (3.927542ms)
+✔ midpoint exactly reveals the other submitted input without rounding (0.646459ms)
+✔ ordered monetary splits reveal the provider threshold on every successful match (0.165833ms)
+✔ malformed netlists, unsupported gates and wrong inputs are rejected (0.511583ms)
+✔ artifact digest binds pins as well as gate bytes (0.7375ms)
+✔ frame chunking preserves both streams and rejects duplicate/reordered/oversize data (5.137042ms)
+✔ chain circuit must match pins, bytes and canonical compilation (1.750334ms)
+✔ two authenticated endpoints run real WASM over simulated RTC with one private mask each (858.652959ms)
+✔ no-match is a successful protocol output, distinct from an interrupted session (864.400542ms)
+✔ tampered certificate is rejected before remote description or attempt use (11.186375ms)
+✔ private input cannot start before authentication or be changed after locking (25.339125ms)
+✔ invalid stream frame aborts rather than displaying no-match (343.43925ms)
+✔ signaling envelopes reject unknown fields and mismatched description roles (0.186542ms)
+✔ job state is rechecked after connection and before private inputs enter the worker (24.582417ms)
+✔ an unsolicited result before input readiness cannot be shown as agreement (24.682792ms)
+✔ both real ECDSA approvals authorize one attempt; simultaneous replay loses (23.147708ms)
+✔ every public session field affects approval; altered terms never reuse a signature (52.536917ms)
+✔ role swaps, endpoint substitution, wrong wallet, missing signatures and RPC chain mismatch fail (9.117ms)
+✔ ERC1271 response must match magic value at pinned block; reverts fail closed (2.155792ms)
+✔ strict money, expiry, identity and circuit validation (1.445584ms)
+✔ stale funds, nonce, lifecycle, fees, payout, hook and expiry rejected before attempt is consumed (9.838333ms)
+✔ old RPC snapshot and reorganization are rejected (0.498083ms)
+✔ signed certificate binding rejects substituted, weak and conflicting SDP fingerprints (0.488333ms)
+✔ private coin bits and nonces use WebCrypto; acceptance inputs are copied (1.562167ms)
+✔ session approval has a distinct signing domain and cannot authorize a payment (1.179083ms)
+✔ pinned program and circuit identities match the actual compiled artifact (0.874917ms)
+✔ noncanonical EOA signatures rejected consistently with the settlement contract (1.992417ms)
+✔ session that expires while RPC/signature checks are pending cannot start (7.045041ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2550.913208

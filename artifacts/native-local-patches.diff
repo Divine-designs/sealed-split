@@ -1,0 +1,116 @@
+--- emp-ag2pc-main/emp-ag2pc/backend/triple_pool.h
++++ emp-ag2pc-main/emp-ag2pc/backend/triple_pool.h
+@@ -104,7 +104,7 @@
+     std::vector<future<void>> res;
+     res.push_back(pool->enqueue([this, per_abit]() { per_abit(abit1.get(), io_abit1); }));
+     res.push_back(pool->enqueue([this, per_abit]() { per_abit(abit2.get(), io_abit2); }));
+-    joinNclean(res);
++    ::joinNclean(res);
+   }
+ 
+   // ===== COT-based aShare generation =====
+@@ -158,7 +158,7 @@
+       abit2->next_n(mac, count);
+       io_abit2->flush();
+     }));
+-    joinNclean(res);
++    ::joinNclean(res);
+ #ifdef AG2PC_PROFILE
+     g_tp_cot_ns += tp_now_ns() - _ct0;
+     g_ag2pc_cot_bytes += (uint64_t)(io_count(send_io, recv_io) - _cot0);
+@@ -284,7 +284,7 @@
+         }
+       }
+     }));
+-    joinNclean(res);
++    ::joinNclean(res);
+ #ifdef AG2PC_PROFILE
+     g_tp_hg_ns += tp_now_ns() - _hg0;
+     uint64_t _so0 = tp_now_ns();
+@@ -303,14 +303,14 @@
+     res.push_back(pool->enqueue([&, this]() {
+       recv_io->recv_bool((bool *)s_peer.data(), L);
+     }));
+-    joinNclean(res);
++    ::joinNclean(res);
+     {
+-      block dxor = Delta ^ bit0_mask;
++      block dxor = Delta ^ ::bit0_mask;
+       for (int k = 0; k < L; ++k) {
+         unsigned char d = (s_me[k] != s_peer[k]);
+         block mask_s = select_mask[d];
+         if (party == 1) {
+-          mac[2 * L + k] = mac[2 * L + k] ^ (bit0_mask & mask_s);
++          mac[2 * L + k] = mac[2 * L + k] ^ (::bit0_mask & mask_s);
+         } else {
+           key[2 * L + k] = key[2 * L + k] ^ (dxor & mask_s);
+         }
+@@ -360,7 +360,7 @@
+     res.push_back(pool->enqueue([&, this]() {
+       recv_io->recv_bool((bool *)d_peer.data(), L);
+     }));
+-    joinNclean(res);
++    ::joinNclean(res);
+     for (int i = 0; i < L; ++i) {
+       int src = (i < cut) ? i + r : i + r - L;
+       block m = select_mask[(unsigned char)(d_me[i] ^ d_peer[i])];
+@@ -481,11 +481,11 @@
+         recv_io->recv_bool((bool *)xb_pe.data(), L);
+         recv_io->recv_bool((bool *)yb_pe.data(), L);
+       }));
+-      joinNclean(res);
++      ::joinNclean(res);
+     }
+     out_sigma.resize(L);
+     {
+-      block dxor = Delta ^ bit0_mask;
++      block dxor = Delta ^ ::bit0_mask;
+       for (int i = 0; i < L; ++i) {
+         unsigned char xb = xb_me[i] ^ xb_pe[i];
+         unsigned char yb = yb_me[i] ^ yb_pe[i];
+@@ -496,7 +496,7 @@
+                                     ^ (select_mask[yb] & acc_key[i]);
+         block both = select_mask[xb & yb];
+         if (party != 1) sb.key = sb.key ^ (both & dxor);
+-        else            sb.mac = sb.mac ^ (both & bit0_mask);
++        else            sb.mac = sb.mac ^ (both & ::bit0_mask);
+       }
+     }
+     AG2PC_TP("a-side reconcile (sigma)");
+--- emp-ag2pc-main/emp-ag2pc/backend/protocol.h
++++ emp-ag2pc-main/emp-ag2pc/backend/protocol.h
+@@ -244,7 +244,7 @@
+       if (!peer_x_packed.empty())
+         recv_io->recv_data(peer_x_packed.data(), peer_x_packed.size());
+     }));
+-    joinNclean(res);
++    ::joinNclean(res);
+   }
+ 
+   // Verify peer's MAC hash before using their share.
+--- emp-ag2pc-main/emp-ag2pc/backend/protocol.h
++++ emp-ag2pc-main/emp-ag2pc/backend/protocol.h
+@@ -73,8 +73,8 @@
+ 
+   // Takes a single NetIO; spawns and owns the sibling channel. ssp is the
+   // statistical security parameter forwarded to TriplePool (bucket sizing).
+-  AG2PCProtocol(NetIO *io, ThreadPool *pool_, int party_, int ssp = 40)
+-      : io(io), sib_owned(io->make_sibling()), sib(sib_owned.get()),
++  AG2PCProtocol(NetIO *io, ThreadPool *pool_, int party_, int ssp = 40, std::unique_ptr<NetIO> supplied_sibling = nullptr)
++      : io(io), sib_owned(supplied_sibling ? std::move(supplied_sibling) : io->make_sibling()), sib(sib_owned.get()),
+         send_io(party_ == ALICE ? io : sib_owned.get()),
+         recv_io(party_ == ALICE ? sib_owned.get() : io),
+         pool(pool_), party(party_) {
+--- emp-ag2pc-main/emp-ag2pc/session/ag2pc_session.h
++++ emp-ag2pc-main/emp-ag2pc/session/ag2pc_session.h
+@@ -59,8 +59,8 @@
+   // reveal returns std::nullopt there (vs ClearSession, where everyone learns it).
+   template <class V> using reveal_t = std::optional<typename V::clear_t>;
+ 
+-  AG2PCSession(NetIO* io, ThreadPool* pool, int party, int ssp = 40)
+-      : proto_(io, pool, party, ssp), engine_{&proto_} {}
++  AG2PCSession(NetIO* io, ThreadPool* pool, int party, int ssp = 40, std::unique_ptr<NetIO> supplied_sibling = nullptr)
++      : proto_(io, pool, party, ssp, std::move(supplied_sibling)), engine_{&proto_} {}
+   AG2PCSession(const AG2PCSession&) = delete;
+   AG2PCSession& operator=(const AG2PCSession&) = delete;
+ 

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private TapeOut — participant connection lab</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#202820;background:#f6f7f3;line-height:1.6}body{margin:0}main{max-width:850px;margin:40px auto;padding:0 24px 50px}h1{font-size:30px;line-height:1.2}h2{font-size:19px;margin:0 0 14px}.notice{border-left:4px solid #87711e;padding:12px 18px;background:#fff8db}.panel{padding:24px;margin:20px 0;background:white;border:1px solid #d1d8cf;border-radius:8px}label{display:block;margin:12px 0 6px;font-weight:600}textarea,input,select,button{font:inherit;box-sizing:border-box}textarea,input[type=text]{width:100%;border:1px solid #879584;border-radius:4px;padding:10px}textarea{font:12px/1.5 ui-monospace,monospace;resize:vertical}button,select{padding:10px 16px;margin:8px 8px 0 0;border:1px solid #476044;border-radius:4px;background:#fff;color:#243f22}button.primary{background:#244b2a;color:white}button:disabled{opacity:.5;cursor:not-allowed}button:not(:disabled){cursor:pointer}:focus-visible{outline:3px solid #3d6dff;outline-offset:3px}fieldset{border:0;margin:0;padding:0}.choice{font-weight:400;padding:10px;background:#f1f4ee;border-radius:4px}.choice input{margin-right:12px}small{color:#505d4e}#status{font-weight:600}#outcome{font-size:19px}pre{white-space:pre-wrap;word-break:break-word;font:12px/1.6 ui-monospace,monospace}code{overflow-wrap:anywhere} [hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<p>PRIVATE TAPEOUT / ENGINEERING LAB</p>
+<h1>One participant per browser</h1>
+<p class="notice"><strong>Simulated job. No funds. No real wallet.</strong> Each page generates a temporary test identity. Never fund it. Use synthetic preferences only. This is an unaudited connection test, not the finished settlement app.</p>
+<p>Open this file in two independent browser profiles on the same computer or local network. Exchange the public identity, invitation and answer below. Each page receives only its own private choices.</p>
+<p id="status" role="status" aria-live="polite">Choose your side to begin.</p>
+<section class="panel">
+<h2>1. Choose your side</h2>
+<label for="role">Participant</label><select id="role"><option value="0">Buyer</option><option value="1">Provider</option></select>
+<button id="identity" class="primary">Create test identity</button>
+<label for="address">Your temporary public address</label><input id="address" type="text" readonly>
+<small>Provider: give this address to the buyer. It is not a recovery phrase or a wallet you should use for money.</small>
+</section>
+<section class="panel">
+<h2>2. Connect with the other participant</h2>
+<details><summary>Connection settings</summary>
+<label for="connection-mode">Connection route</label><select id="connection-mode"><option value="assisted">Assisted — public STUN, optional TURN relay</option><option value="local">Local only — no helper servers</option></select>
+<label for="turn-config">Temporary TURN credentials from your relay operator (optional)</label><textarea id="turn-config" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste an iceServers array, not a provider API key"></textarea>
+<label><input id="relay-only" type="checkbox">Use only the configured TURN relay</label>
+<p><small>Assisted mode contacts Cloudflare’s public STUN server when you start connecting. STUN alone may fail on some networks. TURN relays carry encrypted traffic and see connection metadata. Temporary credentials stay on this page; never paste a permanent API key. Changing settings requires a fresh session.</small></p>
+</details><p id="connection-status" role="status" aria-live="polite"></p>
+
+<div id="buyer-fields"><label for="provider">Provider’s temporary public address</label><input id="provider" type="text" spellcheck="false"><button id="offer" disabled>Create invitation</button></div>
+<label id="incoming-label" for="incoming">Paste the other participant’s answer</label><textarea id="incoming" rows="5" spellcheck="false" autocomplete="off"></textarea>
+<button id="accept" disabled>Verify and connect</button>
+<label for="outgoing">Your public connection message</label><textarea id="outgoing" rows="5" readonly></textarea><button id="copy" disabled>Copy message</button>
+<p><small>Share this only with your test partner. It includes public session terms, a test signature and connection details that may contain network addresses. It contains no private choices or test signing key. Choose connection settings before starting. STUN helps discovery; a working TURN relay is needed for restrictive networks.</small></p>
+<details><summary>Public test terms</summary><p>One test unit is held in a simulated escrow. Four possible provider gross shares: 0%, 25%, 60% and 100%. Two simulated fees of 1% each reduce the provider’s additional payment. A separate independent evaluator is the fallback. There are no actual funds or transactions.</p><pre id="terms">No session prepared.</pre></details>
+</section>
+<section class="panel">
+<h2>3. Choose the splits you would accept</h2>
+<p>Tick all acceptable splits. Both pages must lock a choice before computation begins. The selected split is determined by fresh private coin shares; your choices do not set its price.</p>
+<fieldset id="choices" disabled>
+<legend>Private choices on this page only</legend>
+<label class="choice"><input type="checkbox" value="0">Provider receives 0; buyer receives 1 test unit</label>
+<label class="choice"><input type="checkbox" value="1">Provider receives 0.245; buyer receives 0.75 test unit</label>
+<label class="choice"><input type="checkbox" value="2">Provider receives 0.588; buyer receives 0.40 test unit</label>
+<label class="choice"><input type="checkbox" value="3">Provider receives 0.98; buyer receives 0 test units</label>
+<button id="ready" class="primary">Lock choices and compute</button>
+</fieldset>
+<p><small>Fees receive the remaining 2% of the provider’s gross share. A failed draw can miss other mutually acceptable splits. Results reveal some information. Either party can stop; there is no guaranteed fair delivery of the result.</small></p>
+</section>
+<section class="panel">
+<h2>4. Result</h2><p id="outcome" role="status" aria-live="polite">No computation yet.</p>
+<p>A match opens a separate test payment review below. You can refuse to approve it. No funds move in this lab.</p>
+<button id="close">Disconnect</button><button id="download">Download public test report</button>
+</section>
+<section id="payment-panel" class="panel" hidden>
+<h2>5. Review and approve the test payout</h2>
+<p>These exact amounts come from the mutually accepted result. The payment signature is separate from the connection signature. The settled amount would be public on chain.</p>
+<pre id="payment-review"></pre>
+<p class="notice">This page has simulated escrow and temporary signing identities. It does not check a live provider claim, submit a payment or connect to your wallet. Never fund the displayed addresses.</p>
+<fieldset id="payment-controls" disabled>
+<legend>Separate test payment consent</legend>
+<label class="choice"><input type="checkbox" id="payment-consent">I approve the exact test payout shown above.</label>
+<button id="approve-payment" class="primary">Sign test payment approval</button>
+<label for="payment-outgoing">Your public payment approval — copy and send to your test partner</label>
+<textarea id="payment-outgoing" rows="5" readonly></textarea>
+<label for="payment-incoming">Paste the other participant’s payment approval</label>
+<textarea id="payment-incoming" rows="5" spellcheck="false" autocomplete="off"></textarea>
+<button id="verify-payment">Verify their test approval</button>
+</fieldset>
+<p id="payment-status" role="status" aria-live="polite">No payment approval yet.</p>
+</section>
+</main><!-- BUNDLE --></body></html>

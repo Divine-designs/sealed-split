@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Two ranges of acceptable payouts; the band where they overlap is the deal. -->
+  <rect width="256" height="256" rx="56" fill="#0F1626"/>
+  <rect x="36" y="78" width="132" height="40" rx="20" fill="#5B8DEF"/>
+  <rect x="88" y="138" width="132" height="40" rx="20" fill="#F2B84B"/>
+  <rect x="88" y="62" width="80" height="132" rx="14" fill="#FFFFFF" fill-opacity="0.16"/>
+  <rect x="88" y="62" width="80" height="132" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+</svg>
