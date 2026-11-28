@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light"><meta name="theme-color" content="#000000">
-<title>Sealed Split app</title>
+<title>Sealed Split | Settle a disputed job</title>
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <style>
 /* Sealed Split app. Black on white, one typeface, one step on screen at a time.
@@ -234,7 +234,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
     <li data-step="3"><button type="button" data-goto="3" disabled><span class="mark">3</span><span class="name">Agree in private<small>Tick your splits</small></span></button></li>
     <li data-step="4"><button type="button" data-goto="4" disabled><span class="mark">4</span><span class="name">Pay<small>Approve and settle</small></span></button></li>
   </ol>
-  <p class="foot">Unaudited prototype. Use small amounts. If you do not settle, the judge named on the job decides. <a href="./">About Sealed Split</a></p>
+  <p class="foot">This page settles a job that is already in dispute. Not agreed on terms yet? <a href="try.html">Check a deal first</a>, no wallet needed.<br><br>Unaudited prototype. Use small amounts. If you do not settle, the judge named on the job decides. <a href="./">About Sealed Split</a></p>
 </aside>
 
 <main class="stage">
@@ -244,7 +244,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
 <section class="step" data-step="1">
   <p class="count">Step 1 of 4</p>
   <h1>Connect your wallet.</h1>
-  <p class="help">We check the network first. Connecting only tells this page which account is yours. It does not move money.</p>
+  <p class="help">This is where two people settle a job whose payment is already in escrow. We check the network first. Connecting only tells this page which account is yours. It does not move money.</p>
   <p class="notice" id="v-connected" hidden><span id="v-connected-text"></span></p>
   <div class="go">
     <button id="v-continue-1" class="btn" type="button" data-goto="2" hidden>Continue</button>
@@ -269,6 +269,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
   <p class="count">Step 2 of 4</p>
   <h1 id="v-job-title">Which job is this about?</h1>
   <p class="help" id="v-job-help">A job holds the payment in escrow until you settle or the judge decides.</p>
+  <p class="minor" id="v-try-hint">Still working out whether a deal is possible? <a href="try.html">Check it in private first</a>. It takes a minute and needs no wallet.</p>
 
   <div id="v-job-pick">
     <div id="v-invite-retry" hidden><p class="notice">You opened an invitation link, but it has not been checked yet. Make sure the connected wallet is the one the buyer invited.</p><div class="go"><button type="button" class="btn" id="v-invite-again">Check the invitation again</button></div></div>
@@ -440,7 +441,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
   <h1>Paid.</h1>
   <p class="help">The escrow has paid both sides and this job is closed.</p>
   <div class="receipt" id="v-end-receipt"></div>
-  <div class="go"><a class="btn" href="app.html">Start another settlement</a><a class="btn quiet" href="./">Back to the home page</a></div>
+  <div class="go"><a class="btn" href="app.html">Settle another job</a><a class="btn quiet" href="try.html">Check a new deal</a></div>
 </section>
 
 <details class="adv" id="v-history-box"><summary id="v-history-sum">Transaction history</summary>
@@ -568,7 +569,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
 
     // step 2
     const picking = !job || pickOther;
-    show($('v-job-pick'), picking); show($('v-job-loaded'), !picking);
+    show($('v-job-pick'), picking); show($('v-job-loaded'), !picking); show($('v-try-hint'), picking);
     const mode = document.querySelector('input[name="v-jobmode"]:checked')?.value ?? 'open';
     show($('v-job-open'), mode === 'open'); show($('v-job-join'), mode === 'join');
     show($('v-invite-retry'), picking && !$('invitation-note').hidden);
@@ -660,7 +661,7 @@ body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10
         : ['Check the splits, then create the link.', 'Signing creates the invitation. It does not approve any payment.'],
       invite: ['Send this link to the provider.', 'Keep this page open. It connects by itself when they accept.'],
       connecting: ['Connecting to the buyer.', 'Keep this page open.'],
-      choose: ['Tick every split you would accept.', 'One split will be drawn. Your ticks cannot change which one, so on a single attempt the honest answer is your best answer. They are not sent to the other side or to us.'],
+      choose: ['Tick every split you would accept.', 'One split will be drawn. Your ticks cannot change which one, so on a single attempt the honest answer is your best answer. Your two browsers run a TapeOut circuit on both sets of ticks; yours are not shown to the other side or to us.'],
       wait: ['Your ticks are locked.', 'When the other side has locked theirs, your two browsers run the draw together. This can take a minute on a slow connection.'],
       done: [aborted ? 'The session stopped.' : 'The draw is done.', ''],
     }[phase];
