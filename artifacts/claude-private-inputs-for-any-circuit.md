@@ -43,3 +43,24 @@ All browser runs were headless Chrome on one machine. Nothing was sent to X Laye
 - No comparison button on the page between a private run and the chain's `eval` (it would reveal the inputs to a
   public node, so it must be opt-in and solo only).
 - README and the settlement app's wording still describe the older framing.
+
+## Later the same day: from single questions to a deal check
+The owner asked for something more useful and more creative without being more complex, and questioned whether
+everything should lead with privacy. Two changes:
+
+1. **The page now checks a whole deal, not one number.** A check is a list of up to six terms. A number term fits when
+   one person's number is at least the other's (a client's most against a freelancer's least); a yes term fits when
+   both say yes. `questionCircuit` in `src/circuits.mjs` turns the list into one NAND circuit, the same bytes on both
+   sides. Templates: a freelance project, a token trade, a job offer (789 gates each: three 20-bit terms), and "do we
+   both want to go ahead?" (4 gates). People can write their own terms and choose whether a no shows which term failed.
+   The three earlier single-number examples were removed. After a yes, the page links to the escrow app.
+2. **The headline is now the outcome, not the property.** Landing page: "Find out if you have a deal before anyone
+   names a number." "TapeOut circuits can now keep secrets" is the heading of the section about the method.
+
+Checked: 118 automated tests (each template and a mixed question against the plain rule on 4,000 sampled answer pairs
+that sit on and around every boundary, and through the real engine); in Chrome, eight solo cases, three two-browser
+cases by link including hand-written terms with a yes term, a refused bad number, a refused used link, and the X Layer
+circuit again. A three-term check between two browsers took about 1.4 to 1.8 seconds on one machine.
+
+New limit to state: a number here is whatever the person types. Nothing verifies it is true, which is fine for a
+limit (it is your own choice) and wrong for a fact (a balance, an age).
