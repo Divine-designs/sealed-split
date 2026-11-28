@@ -114,6 +114,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 var(--mono);margin
 .ticket .row:first-child dt{color:var(--paper)}
 .ticket dd{margin:0;overflow-wrap:anywhere}
 .ticket dd b{font-size:19px}
+/* money-recovery and fund actions sit above the ticket, not below the fold */
+#v-job-loaded:not([hidden]){display:flex;flex-direction:column}
+#recovery-panel,#fund-panel,#budget-panel,#v-job-next{order:-1}
 .bignum{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:22px}
 
 /* step 3 */

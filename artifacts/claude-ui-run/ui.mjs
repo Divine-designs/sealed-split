@@ -85,6 +85,20 @@ try {
   if (!/^Put the payment/.test(await title(buyer))) await vclick(buyer, 'buyer', 'v-refresh').catch(() => {});   // the page also polls every 10 s
   await expectTitle(buyer, 'buyer', /^Put the payment in escrow/); await shot(buyer, 'buyer', 'job-fund');
   await vclick(buyer, 'buyer', 'fund'); await confirm(buyer, 'buyer allow'); await vclick(buyer, 'buyer', 'fund'); await confirm(buyer, 'buyer fund');
+  if (mode === 'expiry') {   // the deadline passes on a funded job: the buyer must be able to take the money back from the screen shown
+    await expectTitle(buyer, 'buyer', /^Put four splits/);
+    await rpc('evm_increaseTime', [7500]); await rpc('evm_mine', []);
+    for (const p of [buyer, provider]) await p.ev(`(() => { const real = Date.now.bind(Date); Date.now = () => real() + 7500000; })()`);
+    await expectTitle(buyer, 'buyer', /^The job deadline has passed/, 15000); await shot(buyer, 'buyer', 'expired');
+    const funded = await snapshot();
+    await vclick(buyer, 'buyer', 'recover-refund'); await buyer.waitFor(`!document.getElementById('tx-review').hidden`, 30000).catch(async () => { throw new Error('no refund offered: ' + await status(buyer)); });
+    await shot(buyer, 'buyer', 'expired-refund-tx'); const what = await get(buyer, 'v-tx-action', 'textContent');
+    await confirm(buyer, 'refund'); await expectTitle(buyer, 'buyer', /^This job is closed/, 20000); await shot(buyer, 'buyer', 'expired-refunded');
+    const after = await snapshot();
+    step('expired job refunded from the new screen', { asked: what, escrowBefore: funded.escrow, escrowAfter: after.escrow, buyerNet: +(after.buyer - before.buyer).toFixed(6), providerScreen: await title(provider) });
+    if (after.escrow !== 0 || Math.abs(after.buyer - before.buyer) > 1e-9) problems.push('refund did not return the escrow');
+    throw new Error('END');
+  }
   // 3 agree: buyer puts splits on the table
   await expectTitle(buyer, 'buyer', /^Put four splits/); await shot(buyer, 'buyer', 'splits-setup');
   await vclick(buyer, 'buyer', 'prepare-session'); await expectTitle(buyer, 'buyer', /^Check the splits/); await shot(buyer, 'buyer', 'splits-review');
@@ -155,7 +169,7 @@ try {
     step('settled on the local chain', { provider: +(after.provider - before.provider).toFixed(6), buyer: +(after.buyer - before.buyer).toFixed(6), escrowLeft: after.escrow, providerHeading: await title(provider) });
     result = 'completed (deal settled)';
   }
-} catch (e) { result = 'FAILED: ' + e.message; try { await shot(buyer, 'buyer', 'FAILED'); await shot(provider, 'provider', 'FAILED'); } catch {} }
+} catch (e) { if (e.message === 'END') result = 'completed (' + mode + ')'; else { result = 'FAILED: ' + e.message; try { await shot(buyer, 'buyer', 'FAILED'); await shot(provider, 'provider', 'FAILED'); } catch {} } }
 const errs = [...buyer.logs.map((l) => 'buyer ' + l), ...provider.logs.map((l) => 'provider ' + l)].filter((l) => /EXCEPTION|error/i.test(l));
 if (errs.length) console.log('page errors:', errs.slice(0, 8));
 if (problems.length) console.log('PROBLEMS:\n - ' + problems.join('\n - '));

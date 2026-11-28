@@ -53,16 +53,27 @@ Scripts: `artifacts/claude-ui-run/`. `ui.mjs` only clicks controls that are rend
 The earlier driver needed one change: it must not click `load-site` again, because a click made while that second
 check is running is ignored by `action()` and the connect click was lost. A person cannot do this in the new page.
 
-## Not run in the new screens
-The expiry recovery panel, the manual (no link) exchange, account switching and the two-tab guard. Their controls are
-present and restyled, and their logic is unchanged, but I did not drive them through the new layout.
-Still open as before: a real wallet extension, live X Layer, two separate networks and TURN.
+## Later the same day: Claude owns the code
+The owner asked Claude to take over everything Codex was handling. Done since:
+- The folder is a git repository. Commit `47910e0` is the state before the redesign, `20e05b9` the redesign.
+- esbuild 0.27.7 is a pinned dev dependency; no script or test points at another folder on this machine any more.
+  A fresh clone runs `npm ci`, `npm run browser:prepare`, `npm run browser:build` and `npm test` (109 pass), and the
+  built `app.html` is byte-identical to the one built here.
+- The unused hero image and font are gone (still in the first two commits). Both pages have a small SVG icon,
+  served from the hosted allowlist. The hosted release now writes a runtime-only lockfile and installs with `npm ci`.
+- Expired job, buyer's refund, driven through the new screens: deadline notice shown, one confirmation, escrow 0.5
+  back to the buyer, provider's page also shows the deadline has passed. The refund, fund and price controls now sit
+  above the job ticket.
 
-## Left for Codex
-- `browser/assets/common-ground.png` (1.8 MB) and the Instrument Sans font are no longer used by any page. They are
-  still in the folder because `server/site.mjs` lists them and fails to start without them. Remove both together.
+## Not run in the new screens
+The manual (no link) exchange, account switching and the two-tab guard. Their controls are present and restyled and
+their logic is unchanged, but they were not driven through the new layout. Contract tests were not rerun today
+(no contract changed). Still open as before: a real wallet extension, live X Layer, two separate networks and TURN.
+
+## Known limits
 - The provider still gets the job number by hand, because the escrow lets only the provider set the price.
 - The hosted service answers 400 to any query string; links that gain tracking parameters would break.
-- `test/app-page.test.mjs` builds its fake page from the ids in `app.html`; the new `v-` ids are harmless there.
+- `artifacts/` and `HANDOFF.md` contain working notes with this machine's paths. Decide what to publish before the
+  repository is made public.
 
 Screenshots of every step: `design/screens/`.

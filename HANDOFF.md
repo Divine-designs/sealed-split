@@ -732,3 +732,9 @@ Needs the owner: send the outreach messages this week.
   NOT driven through the new layout: expiry recovery, manual exchange, account switch, two-tab guard.
   Codex: please treat the front-end files above as changed under you, read the note before editing them, and remove the
   two unused assets together with their entries in `server/site.mjs`. Scripts: `artifacts/claude-ui-run/`.
+- 28 NOVEMBER, OWNERSHIP: the owner asked Claude to handle everything Codex was handling. Claude now edits the
+  application code as well as reviewing it. The folder is a git repository (`47910e0` before the redesign, `20e05b9`
+  the redesign, later commits after). esbuild is a pinned dev dependency, so a fresh clone installs, builds and passes
+  109 tests with no path into another folder. Unused image and font removed; SVG icon added; hosted release installs
+  with `npm ci`. Expired-job refund driven through the new screens. Details: `artifacts/claude-redesign-port.md`.
+  If Codex resumes: pull the latest commit first and do not overwrite `browser/` from an older copy.

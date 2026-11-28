@@ -2,7 +2,7 @@
 # Two headless Chrome processes, a disposable local chain and the project's preview server.
 set -u
 export PATH=$HOME/.foundry-v1.8.3/bin:$PATH
-BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; LAB=/Users/you/Desktop/private-tapeout-lab
+BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; LAB=${LAB:-$(cd "$(dirname "$0")/../.." && pwd)}
 bash chain.sh > /dev/null || { echo "chain setup failed"; exit 1; }
 grep -E '^\s*\{"adapter"' deploy.log | sed 's/^ *//' > local-deployment.json
 (cd "$LAB" && node scripts/preview-server.mjs --deployment "$OLDPWD/local-deployment.json" --port 4174) > preview.log 2>&1 & SPID=$!

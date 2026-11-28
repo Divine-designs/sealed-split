@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -u
-BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; LAB=/Users/you/Desktop/private-tapeout-lab
+BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; LAB=${LAB:-$(cd "$(dirname "$0")/../.." && pwd)}
 cat > /dev/null <<X
 X
 echo '{"version":1,"chainId":"31337","rpcUrl":"http://127.0.0.1:8545","escrow":"0x1111111111111111111111111111111111111111","adapter":"0x2222222222222222222222222222222222222222","processor":"0x3333333333333333333333333333333333333333","circuitId":"1"}' > land-deployment.json

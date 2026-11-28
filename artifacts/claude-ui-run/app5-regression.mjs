@@ -56,7 +56,7 @@ async function enter(p, who) {   // one click to check the configured network, t
   await click(p, 'connect'); await p.waitFor(`!document.getElementById('connected').disabled`, 20000).catch(async () => { throw new Error(who + ': connect failed: ' + await status(p)); });
 }
 const mode = process.env.MODE || 'happy';
-const LAB = '/Users/you/Desktop/private-tapeout-lab'; let restarted = null;
+const LAB = process.env.LAB || new URL('../../', import.meta.url).pathname; let restarted = null;
 const stopMailbox = () => { try { execFileSync('pkill', ['-f', 'scripts/preview-server.mjs']); } catch {} };
 const startMailbox = async () => { restarted = spawn('node', ['scripts/preview-server.mjs', '--deployment', process.cwd() + '/local-deployment.json', '--port', '4174'], { cwd: LAB, stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:4174/app.html')).ok) return; } catch {} await sleep(250); } throw new Error('preview server did not restart'); };
 let pastes = 0;   // things a user has to carry between the two browsers by hand
