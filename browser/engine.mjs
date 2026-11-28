@@ -6,7 +6,9 @@ let workerURL;
 const MAX_CHANNEL_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
 
-export function startParty({ party, compiled, ownBits, send, timeoutMs = 30000, workerSource = workerCode }) {
+// outputCheck 'posted-price' enforces the settlement circuit's one-hot result; 'none' is for other circuits.
+export function startParty({ party, compiled, ownBits, send, timeoutMs = 30000, workerSource = workerCode, outputCheck = 'posted-price' }) {
+  if (outputCheck !== 'posted-price' && outputCheck !== 'none') throw new Error('Invalid output check');
   if (party !== 0 && party !== 1) throw new Error('Invalid party');
   if (!(ownBits instanceof Uint8Array) || ownBits.length !== compiled.inputBitsPerParty[party] ||
       ownBits.some(x => x !== 0 && x !== 1)) throw new Error('Invalid private input');
@@ -65,7 +67,7 @@ export function startParty({ party, compiled, ownBits, send, timeoutMs = 30000, 
         if (!(output instanceof Uint8Array) || output.length !== compiled.outputCount || output.some(x => x > 1)) {
           throw new Error('Invalid circuit output');
         }
-        for (let i = 0; i < output.length; i += 5) {
+        if (outputCheck === 'posted-price') for (let i = 0; i < output.length; i += 5) {
           if (output.slice(i + 1, i + 5).reduce((sum, b) => sum + b, 0) !== output[i]) throw new Error('Invalid one-hot result');
         }
         const stats = { elapsedMs: performance.now() - started, sentBytes, receivedBytes };
