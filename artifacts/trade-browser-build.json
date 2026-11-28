@@ -1,6 +1,6 @@
 {
   "status": "Trade page compiled",
-  "htmlBytes": 1893002,
-  "htmlSha256": "f4d9d905e94a294154bb111d0b5ab99b2b339fb8e742e06bc64d1237c34af3e4",
+  "htmlBytes": 1893217,
+  "htmlSha256": "0525f6d65bd3017e37c85633fa14560ee2458e22b5281e45b6f8906e1a090cf7",
   "walletRequests": "only on a click, after a price is agreed"
 }
