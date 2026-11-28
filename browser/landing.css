@@ -39,6 +39,7 @@ button{font:inherit;color:inherit}
 .top nav{display:flex;gap:28px;align-items:center;font-size:16px}
 .top nav a{text-decoration:none}
 .top nav a:not(.btn):hover{text-decoration:underline;text-underline-offset:4px}
+.walletnote{margin:0;padding:12px 0;border-bottom:1px solid var(--mist);font-size:15px}
 .hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);padding:clamp(40px,5.5vw,76px) 0 clamp(56px,8vw,104px);align-items:start}
 .hero h1{font-size:clamp(42px,5.2vw,72px);line-height:.96;letter-spacing:-.04em;font-weight:700;max-width:13.5ch}
 .hero .lede{font-size:clamp(18px,1.5vw,20px);line-height:1.45;max-width:40ch;margin-top:24px}
@@ -114,7 +115,7 @@ table.learn td:last-child{font-weight:700}
   .twocol{grid-template-columns:1fr}
 }
 @media (max-width:640px){
-  .top nav a:not(.btn){display:none}
+  .top nav a:not(.btn),.top nav .navcta{display:none}
   .top .btn{min-height:44px;padding:0 16px}
   .steps{grid-template-columns:1fr}
   .steps li,.steps li + li{padding:0;border-left:0}

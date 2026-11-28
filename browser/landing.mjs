@@ -46,3 +46,25 @@ reset.addEventListener('click', () => {
   say('Nothing drawn yet.', 'One split is picked at random. Your ticks cannot change which one.');
   draw.disabled = false; reset.hidden = true; reveal.hidden = true;
 });
+
+// Connect wallet: only on a click, never on page load. The wallet is needed to settle a job that is
+// in escrow; checking a deal needs none. Nothing is stored and no transaction or signature is requested.
+const walletButton = $('wallet'), walletNote = $('wallet-note');
+function note(text, link) {
+  walletNote.replaceChildren(document.createTextNode(text));
+  if (link) { const a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; walletNote.append(' ', a); }
+  walletNote.hidden = false;
+}
+walletButton.addEventListener('click', async () => {
+  const provider = window.ethereum ?? window.okxwallet;
+  if (!provider?.request) { note('No wallet was found in this browser. Install OKX Wallet or MetaMask to settle a job. Checking a deal needs no wallet.', ['try.html', 'Check a deal']); return; }
+  walletButton.disabled = true;
+  try {
+    const accounts = await provider.request({ method: 'eth_requestAccounts' }), address = String(accounts?.[0] ?? '');
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('No account');
+    walletButton.textContent = address.slice(0, 6) + '…' + address.slice(-4); walletButton.title = address;
+    note('Wallet connected. You need it only to settle a job whose payment is in escrow.', ['app.html', 'Open the settlement app']);
+  } catch (error) {
+    note(error?.code === 4001 ? 'You declined the connection. Nothing was shared.' : 'The wallet did not connect. Try again.');
+  } finally { walletButton.disabled = false; }
+});

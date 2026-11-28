@@ -60,7 +60,7 @@ sees only public repositories that name the hackathon.
 |---|---|
 | Automated tests (`npm test`) | 118 pass |
 | Each deal-check template against its plain rule | 4,000 sampled answer pairs each, chosen on and around every boundary |
-| Settlement circuit against its specification | All 4,096 inputs, in the engine and against TapeOut's own `eval` on a fork |
+| Settlement circuit against its specification | All 4,096 inputs in the private engine. On 17 November, TapeOut's own `eval` on a fork of X Layer also matched on all 4,096; that comparison has not been rerun since. |
 | A circuit that already exists on X Layer mainnet (circuit 1 on processor `0xb00f…5971`, 140 gates) | The private run returned the same nine output bits as the chain's own `eval` for the same input. One circuit, one input. |
 | Deal check between two separate Chrome processes joined by a link | Correct answers on both pages in about 1.5 seconds |
 | Settlement journey in two browsers on a local chain | Job opened, funded, private draw, both approvals, payment; also no-deal, a second attempt behind a warning, declined signatures, cancelled approvals, an expired job refunded, message-service outage and restart |
@@ -112,6 +112,17 @@ Scripts that drive both pages in two real browsers are in `artifacts/claude-try-
 
 To host it, `npm run release:prepare` writes `build/hosted-release/`, a small Node service that serves the three pages
 and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the settings.
+
+## Where data lives
+
+| What | Where | Can it be changed? |
+|---|---|---|
+| Your private answers | Your browser's memory, for the length of the check | Never stored or sent in readable form |
+| The terms of a deal check | In the invitation link; each browser builds the circuit from them and shows its fingerprint | Not on chain today. The result of a deal check is shown on the two screens and stored nowhere. |
+| The settlement rule (39-gate circuit) | On X Layer, in a TapeOut processor, once taped out | No. A taped-out circuit cannot be altered or removed. |
+| A job, its payment, the claim and the payout | On X Layer, in the escrow and settlement contracts | No. They are transactions. |
+| The invitation and signed approvals in transit | The message service's memory, encrypted, for at most 30 minutes | Deleted on expiry or restart |
+| How many attempts you made on a job | Your browser's local storage | Yes, by clearing the browser, which is why the app does not claim a hard one-attempt limit |
 
 ## Where things are
 
