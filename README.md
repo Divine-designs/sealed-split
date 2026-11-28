@@ -43,7 +43,7 @@ sequenceDiagram
   Note over K,A: the two browsers connect directly
   K-->>A: circuit 8, scrambled
   A-->>K: runs it without seeing what anything means
-  Note over K,A: both screens: "Every term fits. There is room for a deal."
+  Note over K,A: both screens say every term fits
   Note over X: circuit 8 is public on X Layer. Nothing about this check is sent there.
 ```
 
