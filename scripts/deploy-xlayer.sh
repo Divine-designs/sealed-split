@@ -31,7 +31,7 @@ bytecode() { python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))[
 # send <label> <cast send arguments...>: prints one line, leaves the receipt in $RECEIPT
 send() { local label="$1"; shift; RECEIPT="$(cast send "${AUTH[@]}" --rpc-url "$RPC" --json "$@")"
   [ "$(echo "$RECEIPT" | python3 -I -c "import json,sys; print(json.load(sys.stdin)['status'])")" = "0x1" ] || { echo "FAILED: $label" >&2; exit 1; }
-  echo "  $label: $(echo "$RECEIPT" | python3 -I -c "import json,sys; r=json.load(sys.stdin); print(r['transactionHash'], 'gas', int(r['gasUsed'],16))")"; echo "$label $(echo "$RECEIPT" | python3 -I -c "import json,sys; r=json.load(sys.stdin); print(r['transactionHash'], int(r['gasUsed'],16), int(r['blockNumber'],16))")" >> "$OUT/transactions.log"; }
+  echo "  $label: $(echo "$RECEIPT" | python3 -I -c "import json,sys; r=json.load(sys.stdin); print(r['transactionHash'], 'gas', int(r['gasUsed'],16))")"; echo "$label $(echo "$RECEIPT" | python3 -I -c "import json,sys; r=json.load(sys.stdin); print(r['transactionHash'], int(r['gasUsed'],16), int(r['blockNumber'],16))")" >> "$OUT/transactions.txt"; }
 created() { echo "$RECEIPT" | python3 -I -c "import json,sys; print(json.load(sys.stdin)['contractAddress'])"; }
 # the id of the circuit NFT minted to us in the last receipt (ERC-721 Transfer from the zero address)
 minted_id() { echo "$RECEIPT" | python3 -I -c "
@@ -97,4 +97,4 @@ echo "== Contracts"
 echo "== Result"
 printf '{"version":1,"chainId":"196","rpcUrl":"%s","escrow":"%s","adapter":"%s","processor":"%s","circuitId":"%s","record":"%s"}\n' "$PUBLIC_RPC" "$ESCROW" "$ADAPTER" "$PROC" "$SETTLE_ID" "$RECORD" > "$OUT/xlayer.json"
 cat "$OUT/xlayer.json"
-echo "  spent: $(python3 -I -c "print(f'{($BAL - $(cast balance "$FROM" --rpc-url "$RPC"))/1e18:.8f}')") OKB | total gas $(awk '{g+=$(NF-1)} END{print g}' "$OUT/transactions.log")"
+echo "  spent: $(python3 -I -c "print(f'{($BAL - $(cast balance "$FROM" --rpc-url "$RPC"))/1e18:.8f}')") OKB | total gas $(awk '{g+=$(NF-1)} END{print g}' "$OUT/transactions.txt")"

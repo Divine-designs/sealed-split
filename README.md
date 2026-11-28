@@ -25,7 +25,7 @@ Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 | Payment token allowed in the escrow | USD₮0 `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
 
 Deployed in blocks 77,129,356 to 77,129,436 by `0x17930A854237d72B95d313a2310bF28caAD37119`; every transaction hash is in
-`deployments/transactions.log`, and the file the site serves is `deployments/xlayer.json`. After deployment each circuit
+`deployments/transactions.txt`, and the file the site serves is `deployments/xlayer.json`. After deployment each circuit
 was read back from the chain and matched its file byte for byte, and X Layer's own `eval` of circuit 7 matched the
 specification on all 4,096 inputs (`node scripts/check-xlayer-circuit.mjs` repeats this, read-only).
 
