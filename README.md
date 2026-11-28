@@ -18,13 +18,18 @@ Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
 ## The story
 
-The names are made up. The numbers are real: each scene below is a run that exists in this repository, and
-`npm run verify` replays scene one on X Layer's own circuit.
+One job, two people, and the two moments in it where saying a number out loud costs you. The names are made up.
+Part one's numbers are replayed on X Layer's own circuit by `npm run verify`. The demo video follows this story;
+its script is in [`docs/video-script.md`](docs/video-script.md).
 
-### Scene one: Ada and Kofi check a project (no wallet, no money)
+### 1. "What's your rate?"
 
-Kofi wants a logo. Ada designs logos. Neither wants to say a number first. Kofi opens "Check a deal", picks the
-freelance template, types his limits and sends Ada a link. She types hers.
+Kofi needs a logo. Ada designs them. He has just asked the worst question in freelancing: *what's your rate?*
+If she says a number that is too high, she loses the job. Too low, she loses the money. He has the same problem
+with his budget. Whoever names a number first loses.
+
+So neither does. Kofi opens "Check a deal", picks the freelance template, types his limits and sends Ada a link.
+She types hers. No wallet, no sign-up, no money.
 
 | Term | Kofi types, in private | Ada types, in private |
 |---|---|---|
@@ -47,54 +52,58 @@ sequenceDiagram
   Note over X: circuit 8 is public on X Layer. Nothing about this check is sent there.
 ```
 
-Both screens say **"Every term fits. There is room for a deal."** Ada still does not know Kofi would have paid
-3,000, and Kofi does not know she would have taken 2,400. They can now talk price knowing it is worth their time.
+About two seconds later both screens say **"Every term fits. There is room for a deal."** Kofi still does not know
+Ada would have taken 2,400. Ada does not know he would have paid 3,000. Had she needed 50% upfront, both screens
+would have said **"Not as things stand. At least one term does not fit"**, without saying which term, and they would
+have saved each other the back-and-forth.
 
-**The other ending.** Had Ada needed 50% upfront, both screens would say **"Not as things stand. At least one term
-does not fit."** Neither learns which term, and they have lost two minutes, not two weeks.
+**What happened underneath.** That check is a TapeOut circuit, the one taped out as circuit 8 on X Layer. Ask
+X Layer to run it and you get the same answer, but your numbers are public to everyone. Here the same circuit runs
+between the two browsers, scrambled, and the numbers never leave them.
 
-If they want it on record, each signs the result with a wallet and one fingerprint goes on X Layer: two addresses
-and a time, no terms and no numbers.
+### 2. The work
 
-### Scene two: Mei and Tunde agree a price, then swap (two wallets)
+Knowing a deal exists, they agree on 2,500 in one message, and Kofi pays it into escrow on X Layer.
 
-Mei has 0.01 OKB to sell and Tunde wants to pay in USD₮0. They are already talking; the open question is the price.
-Mei puts four prices on the table. Each privately ticks the ones they would accept.
+### 3. "This isn't what we agreed."
 
-| Price for 0.01 WOKB | 0.80 | 0.82 | 0.84 | 0.86 |
+Three weeks later Ada delivers, and Kofi says half of it is missing. The usual next step is a judge who gives one
+of them everything. Either of them could walk away with nothing, and they will not work together again.
+
+First they try something else. Kofi puts four splits on the table, and each privately ticks the ones they could
+live with.
+
+| Ada is paid | 1,000 | 1,500 | 2,000 | 2,500 |
 |---|---|---|---|---|
-| Mei (selling) ticks | | ✓ | ✓ | ✓ |
-| Tunde (buying) ticks | ✓ | ✓ | ✓ | |
+| Kofi ticks | ✓ | ✓ | ✓ | |
+| Ada ticks | | ✓ | ✓ | ✓ |
 
 ```mermaid
 flowchart TB
-  T["Both tick in private<br/>(circuit 7, the settlement rule)"] --> D{{"One of the four prices is drawn.<br/>Did both tick it?"}}
-  D -- "yes: 0.84 was drawn" --> S["Each allows the swap contract to take their side<br/>and signs the same trade"]
-  S --> X["One transaction on X Layer:<br/>0.01 WOKB to Tunde, 0.84 USD₮0 to Mei,<br/>or nothing moves"]
-  D -- "no" --> N["'No deal on this draw.'<br/>Neither learns which price was drawn,<br/>or what the other ticked"]
+  T["Both tick in private<br/>(circuit 7 on X Layer, the settlement rule)"] --> D{{"One of the four splits is drawn.<br/>Did both tick it?"}}
+  D -- "yes, 2,000 was drawn" --> S["Both sign that split"]
+  S --> P["The escrow pays on X Layer:<br/>2,000 to Ada less fees, 500 back to Kofi.<br/>The judge is never asked"]
+  D -- "no" --> N["Neither learns which split was drawn<br/>or what the other ticked.<br/>The judge decides, exactly as before"]
 ```
 
-0.84 was drawn, and both had ticked it. Mei held plain OKB, so the page offered to wrap exactly 0.01 of it. Each
-allowed the swap contract to take their side and signed. One transaction moved both tokens. The contract has no
-owner, takes no fee and held nothing afterwards.
+2,000 was drawn, and both had ticked it. Both signed, and the escrow paid: 2,000 to Ada less the escrow's fees,
+500 back to Kofi. Neither of them could steer the draw: it comes from two coin flips on each side, mixed together.
+Kofi never learned that Ada would have settled for 1,500, and she never learned he would not have paid in full.
 
-Neither of them can steer the draw: the price is chosen by two coin flips from each side, mixed together. This is
-for a deal two people are already negotiating. For an ordinary swap at the market price, a DEX is faster.
+### The same circuit, another use
 
-### Scene three: Zainab and Leo settle a disputed job (payment already in escrow)
+Circuit 7 also settles a token trade. One person puts four prices on the table, each privately ticks the ones they
+would accept, and if the drawn price is one both ticked, a single transaction swaps the two tokens, or nothing
+moves. This is for a price two people are already negotiating. For an ordinary swap at the market price, a DEX is
+faster.
 
-Zainab paid 0.50 USD₮0 into escrow for work by Leo, and they disagree about how good it was. The usual next step is
-a judge who gives one of them everything. First, each privately ticks which splits of the money they could live
-with. One split is drawn. Both had ticked it, both signed, and the escrow paid: Leo received 0.49, the two 1% fees
-took 0.01, and the judge was never asked. Had the draw missed, the judge would decide exactly as before.
+### Where each part has been run
 
-### Where each scene has been run
-
-| Scene | Run where | Result |
+| Part | Run where | Result |
 |---|---|---|
-| One | Two separate Chrome processes joined by a link; and its numbers on circuit 8 through X Layer's own `eval` | Same answer on both pages in about 1.5 seconds; X Layer agrees |
-| Two | Two Chrome processes on a copy of X Layer with the real WOKB, USD₮0 and swap contract code, test wallets | 0.01 WOKB one way, 0.84 USD₮0 the other, one transaction |
-| Three | Two Chrome processes on a copy of X Layer with the real TapeOut processor and USD₮0, test wallets | Leo +0.49, Zainab −0.50, fees 0.005 + 0.005 |
+| The check (part 1) | Two separate Chrome processes joined by a link; and the same numbers on circuit 8 through X Layer's own `eval` | Same answer on both pages in about 1.5 seconds; X Layer agrees, for both endings |
+| Escrow and settlement (parts 2 and 3) | Two Chrome processes on a copy of X Layer with the real TapeOut processor and USD₮0, test wallets, at a small amount: a 0.50 job | Provider +0.49, buyer −0.50, fees 0.005 + 0.005. The story's 2,500 and its splits are an example, not a recorded run. |
+| The token trade | Two Chrome processes on a copy of X Layer with the real WOKB, USD₮0 and swap contract code, test wallets | 0.01 WOKB one way, 0.84 USD₮0 the other, one transaction |
 | Any of them with real wallet extensions on mainnet | **Not yet** | |
 
 ## On X Layer (chain 196)
@@ -323,6 +332,7 @@ and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the sett
 | `server/` | The message service and the hosted site |
 | `test/` | The automated tests |
 | `design/` | The design brief and screenshots of every step |
+| `docs/video-script.md` | The demo video, shot by shot, with the lines that must stay true |
 | `JUDGES.md`, `scripts/verify-xlayer.mjs` | Every claim with where to check it, and the read-only command that checks the on-chain ones |
 | `docs/research-notes.md` | The detailed build log: experiments, mechanism findings, evidence plan |
 | `artifacts/` | Review notes, measurements and run scripts |
