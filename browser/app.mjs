@@ -314,7 +314,7 @@ async function makePeer() {
   p.result.then(result=>{
     if(session!==activeSession || !activeWallet.active)return;
     clearTimeout(progressTimer);updateProgress();
-    output=result.output;$('result').textContent=output[0]?'Both accepted the sampled split. Review the payment separately below.':'No deal at the sampled split. Other mutually acceptable splits may exist.';
+    output=result.output;$('result').setAttribute('data-split',String(output.slice(1).indexOf(1)));$('result').textContent=output[0]?'Both accepted the sampled split. Review the payment separately below.':'No deal at the sampled split. Other mutually acceptable splits may exist.';
     $('payment').hidden=!output[0];
     if(output[0])receiveApprovalWhenReady();
   }).catch(()=>{if(session===activeSession){clearTimeout(progressTimer);updateProgress();}});return p;

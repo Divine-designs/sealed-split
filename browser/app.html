@@ -1,64 +1,759 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Private settlement — TapeOut</title>
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light"><meta name="theme-color" content="#000000">
+<title>Sealed Split app</title>
 <style>
-:root{font:16px/1.55 system-ui,sans-serif;color:#162b29;background:#f3f5f0;--line:#cbd6ce;--ink:#163f37;--muted:#536760}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:40px 28px 72px}header{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:28px}.eyebrow{letter-spacing:.12em;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(30px,5vw,46px);font-weight:550;line-height:1.1;letter-spacing:-.035em;margin:12px 0 18px}h2{font-size:22px;line-height:1.25;margin:0 0 14px}h3{font-size:17px}p{max-width:72ch}.muted,small{color:var(--muted)}.notice{padding:12px 18px;border-left:3px solid #9a6b20;background:#fff7dd}.panel{padding:28px;background:white;border:1px solid var(--line);margin:18px 0;border-radius:8px}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}#job-summary p{overflow-wrap:anywhere}.steps{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0;color:var(--muted);font-size:14px}.steps span{border-bottom:2px solid var(--line);padding-bottom:6px}label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}input,textarea,button{font:inherit}input,textarea{border:1px solid #8da49b;border-radius:4px;padding:10px;width:100%;background:#fff;color:#162b29}textarea{resize:vertical;font:12px/1.5 ui-monospace,monospace}input[type=checkbox]{width:auto;min-width:18px;height:18px;margin-right:10px;vertical-align:middle}button{padding:10px 16px;margin:12px 8px 0 0;border:1px solid var(--ink);border-radius:4px;color:var(--ink);background:#fff;cursor:pointer}button.primary{background:var(--ink);color:white}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;margin:12px 0}.choice{padding:12px;background:#edf3eb;font-weight:400;border-radius:4px}details{margin:14px 0}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace;margin:14px 0}.status{padding:14px 0;font-weight:600;overflow-wrap:anywhere}#result{font-size:21px}#tx-review{border:2px solid var(--ink)}[hidden]{display:none!important}a{color:var(--ink)}@media(max-width:680px){main{padding:24px 16px}.panel{padding:20px}.grid{grid-template-columns:1fr;gap:0}button{width:100%;margin-right:0}}
-</style></head><body><main>
-<p><a href="./">← Sealed Split home</a></p>
-<header><div class="eyebrow">Private TapeOut · development preview</div><h1>A way to agree before arbitration.</h1><p>Privately mark the payment splits you would accept. One split is drawn independently of those choices. If you both accept it, review the exact payment and approve it separately.</p><p class="notice">Unaudited development build. This wallet-connected page can submit real transactions after your confirmation. Use a local development deployment first. No production deployment is supplied.</p><nav class="steps" aria-label="Process"><span>01 · Connect</span><span>02 · Prepare job</span><span>03 · Negotiate privately</span><span>04 · Approve payment</span></nav></header>
-<p id="status" class="status" role="status" aria-live="polite">Check this site's network, then connect your wallet.</p>
-<p id="invitation-note" class="notice" hidden>You opened a shared invitation. After you connect, its job and buyer signature will be checked before you sign anything.</p>
-<section class="panel"><h2>1. Connect to your settlement</h2><p class="muted">The operator configures this site's contracts. An invitation cannot change them. Checking the network does not connect your wallet or send a transaction.</p>
-<button id="load-site" class="primary">Check configured network</button><button id="connect" disabled>Connect wallet</button>
-<p id="setup-summary">Network not checked.</p>
-<details><summary>Advanced operator setup</summary>
-<label for="deployment">Deployment configuration JSON</label><textarea id="deployment" rows="7" spellcheck="false" placeholder="Paste the deployment manifest supplied by your operator"></textarea>
-<button id="load-deployment">Check manual configuration</button></details>
-<pre id="connection">No wallet connected.</pre><details><summary>Deployment details</summary><pre id="deployment-details">No configuration loaded.</pre></details></section>
+/* Sealed Split app. Black on white, one typeface, one step on screen at a time.
+   Every id used by browser/app.mjs is kept. Ids starting with "v-" belong to the
+   presentation script at the end of this file, which only reads app state from the DOM. */
+:root{--ink:#000;--paper:#fff;--graphite:#5e5e5e;--mist:#dcdcdc;--fog:#f3f3f3;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --rule:2px solid var(--ink);--gutter:clamp(20px,4vw,56px);--rail:292px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.on-ink :focus-visible{outline-color:var(--paper)}
+[hidden]{display:none!important}
+.gone{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--graphite)}
+.addr{font-family:var(--mono);font-size:.86em}
+
+/* layout */
+.app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100vh}
+.rail{background:var(--ink);color:var(--paper);padding:26px 26px 32px;display:flex;flex-direction:column;gap:34px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none;color:var(--paper)}
+.brand svg{width:34px;height:24px;flex:none}
+.who{font-size:14px;line-height:1.4;min-height:44px}
+.who b{display:block;font-size:17px}
+.who span{display:block;color:#bdbdbd}
+.progress{list-style:none;margin:0;padding:0}
+.progress li{border-top:1px solid #3a3a3a}
+.progress li:last-child{border-bottom:1px solid #3a3a3a}
+.progress button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;width:100%;padding:14px 0;cursor:pointer}
+.progress button:disabled{cursor:default}
+.progress button:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+.progress .mark{width:34px;height:34px;border:2px solid #7a7a7a;display:grid;place-items:center;font-weight:700;font-size:15px;color:#9a9a9a}
+.progress .name{font-size:16px;color:#9a9a9a;padding-top:5px}
+.progress .name small{display:block;font-size:13px;color:#8a8a8a;margin-top:2px}
+.progress li.done .mark{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.progress li.done .name{color:var(--paper)}
+.progress li.now .mark{border-color:var(--paper);color:var(--paper)}
+.progress li.now.done .mark{color:var(--ink)}
+.progress li.now .name{color:var(--paper);font-weight:700}
+.rail .foot{margin-top:auto;font-size:13px;color:#a8a8a8;line-height:1.45}
+.rail .foot a{color:#d8d8d8}
+.stage{padding:clamp(28px,5vw,64px) var(--gutter) 260px;max-width:880px;min-width:0}
+
+/* one step at a time */
+.step{display:none}
+body[data-view="1"] .step[data-step="1"],body[data-view="2"] .step[data-step="2"],
+body[data-view="3"] .step[data-step="3"],body[data-view="4"] .step[data-step="4"]{display:block}
+.count{font-size:15px;color:var(--graphite)}
+.stage h1{font-size:clamp(32px,4vw,50px);line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:10px;max-width:19ch}
+.help{margin-top:16px;max-width:56ch;color:var(--graphite)}
+.lead{margin-top:30px;max-width:58ch}
+.go{margin-top:30px;display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap}
+.notice{margin-top:26px;border-left:6px solid var(--ink);padding:4px 0 4px 16px;max-width:60ch}
+.notice:empty,.minor:empty{display:none}
+body:not([data-view="1"]) #invitation-note{display:none}
+body[data-ended="true"] #status{display:none}
+.minor{margin-top:26px;font-size:15px;color:var(--graphite);max-width:60ch}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;border-radius:0;margin:0}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.btn.quiet{background:var(--paper);color:var(--ink)}
+.btn.quiet:hover{background:var(--ink);color:var(--paper)}
+.btn:disabled,.btn.quiet:disabled{background:var(--paper);color:#8e8e8e;border-color:var(--mist);cursor:not-allowed}
+.linkish{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
+body[aria-busy="true"] .stage button,body[aria-busy="true"] .dock button{cursor:progress;opacity:.5}
+.field{display:block;margin-top:22px;max-width:520px}
+.field>span{display:block;font-size:15px;font-weight:700}
+.field>small{display:block;font-size:14px;color:var(--graphite);margin-top:2px}
+.field input,.field select,.field textarea{display:block;width:100%;margin-top:8px;min-height:52px;border:2px solid var(--ink);padding:0 14px;background:var(--paper);border-radius:0}
+.field textarea{padding:12px 14px;font:13px/1.5 var(--mono);resize:vertical}
+.field input:disabled{border-color:var(--mist);color:var(--graphite)}
+.opt{display:grid;grid-template-columns:26px 1fr;gap:16px;align-items:start;padding:20px 0;border-top:1px solid var(--mist);cursor:pointer;max-width:640px;position:relative}
+.opt:first-of-type{border-top:var(--rule)}
+.opt:last-of-type{border-bottom:var(--rule)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt .dot{width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.opt input:checked + .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.opt input:focus-visible + .dot{outline:3px solid var(--ink);outline-offset:3px}
+.opt b{display:block;font-size:19px}
+.opt small{display:block;font-size:15px;color:var(--graphite);margin-top:2px}
+.pick{margin-top:34px}
+.tick{display:flex;align-items:flex-start;gap:14px;cursor:pointer;padding:8px 0;font-size:16px;position:relative;max-width:600px;margin-top:22px}
+.tick input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{flex:none;width:26px;height:26px;border:2px solid var(--ink);display:grid;place-items:center;background:var(--paper)}
+input:checked + .box{background:var(--ink)}
+input:checked + .box::after{content:"";width:12px;height:7px;border-left:3px solid var(--paper);border-bottom:3px solid var(--paper);transform:translateY(-2px) rotate(-45deg)}
+input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:3px}
+input:disabled + .box{border-color:#9a9a9a}
+.tick input:disabled ~ span{color:var(--graphite)}
+details.adv{margin-top:34px;max-width:640px;font-size:15px}
+details.adv + details.adv{margin-top:14px}
+details.adv summary{cursor:pointer;color:var(--graphite)}
+details.adv p{margin-top:10px;color:var(--graphite)}
+details.adv .btn{margin-top:14px;min-height:44px;font-size:15px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 var(--mono);margin:14px 0 0;color:var(--graphite)}
+
+/* job ticket */
+.ticket{margin:30px 0 0;border:var(--rule);max-width:640px}
+.ticket .row{display:grid;grid-template-columns:160px 1fr;gap:16px;padding:13px 18px;border-top:1px solid var(--mist);font-size:16px}
+.ticket .row:first-child{border-top:0;background:var(--ink);color:var(--paper);font-weight:700}
+.ticket dt{color:var(--graphite)}
+.ticket .row:first-child dt{color:var(--paper)}
+.ticket dd{margin:0;overflow-wrap:anywhere}
+.ticket dd b{font-size:19px}
+.bignum{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:22px}
+
+/* step 3 */
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;max-width:640px;margin-top:8px}
+.share{max-width:640px}
+.share .rowx{display:flex;margin-top:8px}
+.share input{flex:1;min-width:0;height:52px;border:2px solid var(--ink);border-right:0;padding:0 14px;font-family:var(--mono);font-size:14px;border-radius:0;background:var(--paper)}
+.splits{margin-top:30px;max-width:720px}
+.splits-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,30%);gap:16px;font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:var(--rule)}
+#choice-list label.choice{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(88px,30%);gap:16px;align-items:center;min-height:74px;padding:12px 0;border-bottom:1px solid var(--mist);cursor:pointer;position:relative}
+#choice-list label.choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+#choice-list .t b{display:block;font-size:18px}
+#choice-list .t small{display:block;font-size:15px;color:var(--graphite)}
+.seal{display:block;background:var(--ink);height:30px;width:100%;transform-origin:right center}
+.seal.lift{animation:lift .5s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes lift{to{transform:scaleX(0)}}
+.shown{font-weight:700;font-size:15px}
+#choices:disabled label.choice{cursor:default}
+#negotiation[data-phase="review"] .splits-h span + span,#negotiation[data-phase="invite"] .splits-h span + span,#negotiation[data-phase="connecting"] .splits-h span + span{display:none}
+#negotiation[data-phase="review"] #choice-list label.choice,#negotiation[data-phase="invite"] #choice-list label.choice,#negotiation[data-phase="connecting"] #choice-list label.choice{grid-template-columns:minmax(0,1fr);min-height:60px}
+#negotiation[data-phase="review"] #choice-list .box,#negotiation[data-phase="invite"] #choice-list .box,#negotiation[data-phase="connecting"] #choice-list .box,
+#negotiation[data-phase="review"] #choice-list .cellr,#negotiation[data-phase="invite"] #choice-list .cellr,#negotiation[data-phase="connecting"] #choice-list .cellr{display:none}
+#negotiation[data-phase="wait"] #choice-list .box,#negotiation[data-phase="done"] #choice-list .box{visibility:hidden}
+#negotiation[data-phase="wait"] #choice-list label.choice,#negotiation[data-phase="done"] #choice-list label.choice{grid-template-columns:0 minmax(0,1fr) minmax(88px,30%);gap:0 16px}
+#negotiation[data-phase="done"] #choice-list label.choice:not(.won) .t,#negotiation[data-phase="wait"] #choice-list .t{color:var(--graphite)}
+#negotiation[data-phase="done"] #connection-status{display:none}
+/* which blocks each phase shows */
+#negotiation:not([data-phase="setup"]):not([data-phase="review"]) #buyer-menu,
+#negotiation[data-phase="setup"] #choices,
+#negotiation:not([data-phase="choose"]) #v-choose-go,
+#negotiation:not([data-phase="invite"]) #share-panel,
+#negotiation[data-phase="choose"] #invite-status,#negotiation[data-phase="wait"] #invite-status,#negotiation[data-phase="done"] #invite-status,
+#negotiation[data-phase="choose"] .v-early,#negotiation[data-phase="wait"] .v-early,#negotiation[data-phase="done"] .v-early,
+#negotiation[data-phase="choose"] #v-join,#negotiation[data-phase="wait"] #v-join,#negotiation[data-phase="done"] #v-join,#negotiation[data-phase="invite"] #v-join,
+#negotiation:not([data-phase="wait"]):not([data-phase="done"]) #compute-progress,
+#negotiation[data-phase="setup"] #v-end-session{display:none}
+ /* when reviewing, the list and the button to sign come first; the inputs to change them come after */
+body[data-view="3"] #negotiation{display:flex;flex-direction:column}
+#negotiation[data-phase="review"] > *{order:3}
+#negotiation[data-phase="review"] > .count,#negotiation[data-phase="review"] > h1,#negotiation[data-phase="review"] > .help,#negotiation[data-phase="review"] > #v-neg-job,
+#negotiation[data-phase="review"] > #choices,#negotiation[data-phase="review"] > #attempt-history,#negotiation[data-phase="review"] > #retry-warning,
+#negotiation[data-phase="review"] > #v-share-go,#negotiation[data-phase="review"] > #v-join,#negotiation[data-phase="review"] > #invite-status{order:1}
+#negotiation[data-phase="review"] > #buyer-menu{order:2;margin-top:26px;border-top:1px solid var(--mist)}
+.outcome{border:var(--rule);padding:26px;max-width:720px;margin-top:30px}
+.outcome.deal{background:var(--ink);color:var(--paper)}
+.outcome strong{display:block;font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.03em}
+.outcome p{margin-top:10px;max-width:52ch}
+.outcome.deal p{color:#cfcfcf}
+
+/* step 4 */
+.receipt{max-width:560px;border-top:var(--rule);margin-top:30px}
+.receipt .line{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid var(--mist);font-size:17px}
+.receipt .line b{font-size:22px;letter-spacing:-.01em;text-align:right}
+.receipt .line.small{font-size:15px;color:var(--graphite)}
+.receipt .line.small b{font-size:15px;font-weight:400;color:var(--ink)}
+.checks{list-style:none;margin:28px 0 0;padding:0;max-width:560px}
+.checks li{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid var(--mist);font-size:16px}
+.checks li:first-child{border-top:var(--rule)}
+.checks .m{flex:none;color:var(--graphite)}
+.checks li.ok .m{color:var(--ink);font-weight:700}
+#payment[data-pay="ref"] .v-after-review,#payment[data-pay="review"] #v-ref .go{display:none}
+.history{list-style:none;margin:12px 0 0;padding:0}
+.history li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--mist)}
+.history a{overflow-wrap:anywhere}
+
+/* dock: the transaction to confirm and the one status line */
+.dock{position:fixed;left:var(--rail);right:0;bottom:0;background:var(--paper);border-top:var(--rule);z-index:3}
+#tx-review{padding:22px var(--gutter) 24px;border-bottom:1px solid var(--mist);max-height:72vh;overflow:auto}
+#tx-review h2{font-size:15px;font-weight:400;color:var(--graphite)}
+#v-tx-action{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:4px;max-width:46ch}
+.tx-facts{display:flex;gap:6px 28px;flex-wrap:wrap;margin:12px 0 0;font-size:15px}
+.tx-facts div{display:flex;gap:8px}
+.tx-facts dt{color:var(--graphite)}
+.tx-facts dd{margin:0}
+#tx-review .go{margin-top:18px}
+#tx-review details.adv{margin-top:14px}
+#status{margin:0;padding:14px var(--gutter);font-size:15px;font-weight:700;display:flex;gap:12px;align-items:baseline;overflow-wrap:anywhere}
+body[aria-busy="true"] #status::before{content:"";flex:none;width:10px;height:10px;background:var(--ink);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.seal.lift{animation:none;transform:scaleX(0)}body[aria-busy="true"] #status::before{animation:none}}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;padding:16px var(--gutter);gap:14px;overflow:visible}
+  .rail .who,.rail .foot{display:none}
+  .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .progress li{border:0!important}
+  .progress button{display:block;padding:0}
+  .progress .mark{width:100%;height:8px;border-width:0;background:#4a4a4a;font-size:0}
+  .progress li.done .mark,.progress li.now .mark{background:var(--paper)}
+  .progress .name{font-size:12px;padding-top:6px}
+  .progress .name small{display:none}
+  .dock{left:0}
+  .stage{padding-bottom:300px}
+}
+@media (max-width:560px){
+  .ticket .row{grid-template-columns:1fr;gap:2px}
+  .opts{grid-template-columns:1fr}
+  .go .btn{flex:1 1 100%}
+  .share .rowx{flex-direction:column}
+  .share input{border-right:2px solid var(--ink);border-bottom:0}
+  .bignum{font-size:38px}
+}
+</style></head><body data-view="1"><div class="app">
+
+<aside class="rail on-ink">
+  <a class="brand" href="./" aria-label="Sealed Split home">
+    <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8" fill="#fff"/><rect x="12" y="14" width="22" height="8" fill="#fff"/><rect x="12" y="1" width="10" height="22" fill="#000" stroke="#fff" stroke-width="2"/></svg>
+    Sealed Split
+  </a>
+  <div class="who" id="v-who"><span>Not connected</span></div>
+  <ol class="progress" id="v-progress" aria-label="Progress">
+    <li data-step="1" class="now"><button type="button" data-goto="1"><span class="mark">1</span><span class="name">Connect<small>Your wallet</small></span></button></li>
+    <li data-step="2"><button type="button" data-goto="2" disabled><span class="mark">2</span><span class="name">Job<small>Open or join</small></span></button></li>
+    <li data-step="3"><button type="button" data-goto="3" disabled><span class="mark">3</span><span class="name">Agree in private<small>Tick your splits</small></span></button></li>
+    <li data-step="4"><button type="button" data-goto="4" disabled><span class="mark">4</span><span class="name">Pay<small>Approve and settle</small></span></button></li>
+  </ol>
+  <p class="foot">Unaudited prototype. Use small amounts. If you do not settle, the judge named on the job decides. <a href="./">About Sealed Split</a></p>
+</aside>
+
+<main class="stage">
+<p id="invitation-note" class="notice" hidden style="margin:0 0 28px">You opened an invitation link. Connect the wallet the buyer invited. The page checks the job and the buyer's signature before it asks you to sign anything.</p>
+
+<!-- 1 CONNECT -->
+<section class="step" data-step="1">
+  <p class="count">Step 1 of 4</p>
+  <h1>Connect your wallet.</h1>
+  <p class="help">We check the network first. Connecting only tells this page which account is yours. It does not move money.</p>
+  <p class="notice" id="v-connected" hidden><span id="v-connected-text"></span></p>
+  <div class="go">
+    <button id="v-continue-1" class="btn" type="button" data-goto="2" hidden>Continue</button>
+    <button id="connect" class="btn" disabled>Connect wallet</button>
+    <button id="load-site" class="btn quiet">Check the network again</button>
+  </div>
+  <p id="setup-summary" class="minor">Network not checked.</p>
+  <details class="adv"><summary>Advanced setup</summary>
+    <p>Operators can check a different set of contracts here. Most people never need this. Checking does not connect your wallet or send a transaction.</p>
+    <label class="field" for="deployment"><span>Configuration (JSON)</span></label>
+    <div class="field" style="margin-top:0"><textarea id="deployment" rows="7" spellcheck="false" placeholder="Paste the configuration your operator gave you"></textarea></div>
+    <button id="load-deployment" class="btn quiet">Check this configuration</button>
+    <pre id="connection">No wallet connected.</pre>
+    <pre id="deployment-details">No configuration loaded.</pre>
+  </details>
+</section>
+
 <fieldset id="connected" disabled>
-<section class="panel"><h2>2. Prepare the escrow job</h2>
-<div class="grid"><div><label for="job-id">Existing job ID</label><input id="job-id" inputmode="numeric" autocomplete="off"><button id="load-job">Load / refresh job</button></div><div><details><summary>Open a new job as the buyer</summary><label for="new-provider">Provider wallet</label><input id="new-provider" spellcheck="false" autocomplete="off"><label for="description">Job description (public on chain)</label><input id="description" maxlength="1000"><label for="expiry-hours">Job expires in hours</label><input id="expiry-hours" type="number" min="1" max="720" value="24"><button id="create-job">Review new job</button></details></div></div>
-<div id="job-summary" class="grid"></div><p id="job-stage-note" class="muted"></p><details><summary>Job and contract details</summary><pre id="job-details">Load a job to see its parties, budget and current status.</pre></details>
-<p id="job-expiry" role="status"></p>
-<div id="recovery-panel" hidden><h3>Recover an expired job</h3><p>The buyer can review a refund of the remaining escrow. A pending provider claim must first be rejected; that step pays nobody. Each transaction requires a separate review and wallet confirmation. Final submissions may have an evaluation grace period.</p><label for="claim-transaction">Provider claim transaction hash (only needed if its details are no longer on this page)</label><input id="claim-transaction" spellcheck="false" autocomplete="off" placeholder="0x…"><p>Find this hash in the provider's transaction history. The app checks the receipt against the current pending claim. The existing evaluator process is also available.</p><button id="recover-refund">Review next refund step</button></div>
-<div id="budget-panel" hidden><h3>Provider: set the budget</h3><label for="token">Payment token contract</label><input id="token" spellcheck="false"><label for="budget">Budget in token units</label><input id="budget" inputmode="decimal"><button id="set-budget">Review budget</button></div>
-<div id="fund-panel" hidden><h3>Buyer: fund the agreed budget</h3><p>Review the loaded budget above. Token approval and escrow funding are separate wallet confirmations. Approval is limited to this budget; a token may first require resetting an existing approval to zero.</p><button id="fund">Review next funding step</button></div>
-<details id="fallback-panel" hidden><summary>No agreement or changed your mind?</summary><p id="fallback-info"></p><p>Disconnecting does not revoke a payment signature already shared. Revoke outstanding approvals on chain if needed. A new negotiation can reveal more information.</p><button id="revoke">Review approval revocation</button></details>
+
+<!-- 2 JOB -->
+<section class="step" data-step="2">
+  <p class="count">Step 2 of 4</p>
+  <h1 id="v-job-title">Which job is this about?</h1>
+  <p class="help" id="v-job-help">A job holds the payment in escrow until you settle or the judge decides.</p>
+
+  <div id="v-job-pick">
+    <div id="v-invite-retry" hidden><p class="notice">You opened an invitation link, but it has not been checked yet. Make sure the connected wallet is the one the buyer invited.</p><div class="go"><button type="button" class="btn" id="v-invite-again">Check the invitation again</button></div></div>
+    <div class="pick">
+      <label class="opt"><input type="radio" name="v-jobmode" value="open" checked><span class="dot"></span><span><b>I am paying, and I want to open a job</b><small>You name the provider. They set the price, then you put it in escrow.</small></span></label>
+      <label class="opt"><input type="radio" name="v-jobmode" value="join"><span class="dot"></span><span><b>I have a job number</b><small>Join a job that already exists. If you were sent a link, open that link instead.</small></span></label>
+    </div>
+    <div id="v-job-open">
+      <label class="field" for="new-provider"><span>Provider's wallet address</span><input id="new-provider" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
+      <label class="field" for="description"><span>What is the job?</span><small>This text is public on chain.</small><input id="description" maxlength="1000" placeholder="Landing page build"></label>
+      <label class="field" for="expiry-hours"><span>Hours until the escrow closes</span><small>After this, the payment can be returned to you.</small><input id="expiry-hours" type="number" min="1" max="720" value="24"></label>
+      <div class="go"><button id="create-job" class="btn">Review and open the job</button><span class="muted">Your wallet will ask you to confirm.</span></div>
+    </div>
+    <div id="v-job-join" hidden>
+      <label class="field" for="job-id"><span>Job number</span><input id="job-id" inputmode="numeric" autocomplete="off" placeholder="12"></label>
+      <div class="go"><button id="load-job" class="btn">Find the job</button></div>
+    </div>
+  </div>
+
+  <div id="v-job-loaded" hidden>
+    <div id="v-job-wait" hidden>
+      <p class="bignum" id="v-job-number"></p>
+      <p class="minor" id="v-job-wait-text"></p>
+      <div class="go"><button type="button" class="btn quiet" id="v-refresh">Check again</button><span class="muted">This page also checks every few seconds.</span></div>
+    </div>
+    <dl class="ticket" id="v-ticket"></dl>
+    <div id="job-summary" class="gone"></div>
+    <p id="job-stage-note" class="gone"></p>
+    <p id="v-expiry" class="minor"></p>
+    <p id="job-expiry" class="sr" role="status"></p>
+
+    <div id="budget-panel" hidden>
+      <label class="field" for="budget"><span>Price for the whole job</span><small>In token units, for example 0.5</small><input id="budget" inputmode="decimal"></label>
+      <label class="field" for="token"><span>Payment token contract</span><small>The token you want to be paid in. The escrow must allow it.</small><input id="token" class="addr" spellcheck="false" placeholder="0x…"></label>
+      <p class="minor"><button type="button" class="linkish" id="v-usdt" hidden>Use USDT on X Layer</button></p>
+      <div class="go"><button id="set-budget" class="btn">Review the price</button></div>
+    </div>
+
+    <div id="fund-panel" hidden>
+      <p class="lead">This takes two confirmations. First you allow the escrow to take exactly this amount. Then you press the button again to fund the job.</p>
+      <div class="go"><button id="fund" class="btn">Put the payment in escrow</button></div>
+    </div>
+
+    <div class="go" id="v-job-next" hidden><button type="button" class="btn" data-goto="3">Continue</button></div>
+
+    <div id="recovery-panel" hidden>
+      <p class="lead">The buyer can take back what is left in escrow. If the provider has a claim waiting, that claim is rejected first, which pays nobody. Each step is a separate confirmation.</p>
+      <label class="field" for="claim-transaction"><span>Provider's claim transaction</span><small>Only needed if this page no longer has the claim details. Find it in the provider's transaction history.</small><input id="claim-transaction" class="addr" spellcheck="false" autocomplete="off" placeholder="0x…"></label>
+      <div class="go"><button id="recover-refund" class="btn">Review the next refund step</button></div>
+    </div>
+
+    <details class="adv" id="fallback-panel" hidden><summary>No agreement, or changed your mind?</summary>
+      <p id="fallback-info"></p>
+      <p>Closing this page does not cancel a payment approval you already shared. Cancel it on chain if you need to. A new attempt can reveal more.</p>
+      <button id="revoke" class="btn quiet">Cancel my approvals on this job</button>
+    </details>
+    <details class="adv"><summary>Job and contract details</summary><pre id="job-details">Load a job to see its parties, budget and current status.</pre></details>
+    <p class="minor"><button type="button" class="linkish" id="v-other-job">Use a different job</button></p>
+  </div>
 </section>
-<section id="negotiation" class="panel" hidden><h2>3. Negotiate privately</h2>
-<p class="notice">Available while this job is funded, before final delivery is submitted on chain. If that stage has passed, use the existing fallback process.</p>
-<details><summary>Connection settings</summary>
-<label for="connection-mode">Connection route</label><select id="connection-mode"><option value="assisted">Assisted — public STUN, optional TURN relay</option><option value="local">Local only — no helper servers</option></select>
-<label for="turn-config">Temporary TURN credentials from your relay operator (optional)</label><textarea id="turn-config" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste an iceServers array, not a provider API key"></textarea>
-<label><input id="relay-only" type="checkbox">Use only the configured TURN relay</label>
-<p><small>Assisted mode contacts Cloudflare’s public STUN server when you start connecting. STUN alone may fail on some networks. TURN relays carry encrypted traffic and see connection metadata. Temporary credentials stay on this page; never paste a permanent API key. Changing settings requires a fresh session.</small></p>
-</details><p id="connection-status" role="status" aria-live="polite"></p>
-<p>Four choices specify the provider’s total gross payment, including anything already paid. Fees reduce the new payment. The buyer receives the remaining escrow.</p>
-<div id="buyer-menu"><div class="grid"><div><label for="option-0">Split 1 — provider gross total</label><input id="option-0" inputmode="decimal"></div><div><label for="option-1">Split 2 — provider gross total</label><input id="option-1" inputmode="decimal"></div><div><label for="option-2">Split 3 — provider gross total</label><input id="option-2" inputmode="decimal"></div><div><label for="option-3">Split 4 — provider gross total</label><input id="option-3" inputmode="decimal"></div></div><button id="prepare-session">Review invitation terms</button><button id="share-invitation" class="primary" disabled>Sign session and create invite link</button></div>
-<div id="share-panel" hidden><label for="share-link">Send this link to the provider</label><input id="share-link" readonly><button id="copy-invite">Copy invitation link</button><p>Keep this link between the two participants. It contains the key for encrypted connection messages and signed approvals. It cannot approve payment by itself.</p></div>
-<p id="invite-status" role="status" aria-live="polite"></p>
-<button id="load-shared" hidden>Review shared invitation again</button><button id="accept" disabled>Sign session and connect</button>
-<details><summary>Advanced manual connection exchange</summary><button id="offer" disabled>Create a manual invitation</button>
-<label for="signal-in">Other participant’s connection message</label><textarea id="signal-in" rows="4" spellcheck="false" autocomplete="off"></textarea><button id="review-invitation">Review incoming invitation</button>
-<label for="signal-out">Your public connection message</label><textarea id="signal-out" rows="4" readonly></textarea></details>
-<pre id="session-details">No session prepared.</pre>
-<p id="session-expiry" role="status"></p>
-<p id="attempt-history">Local attempt history is checked before you sign a session.</p>
-<label id="retry-warning" class="choice" hidden><input id="retry-consent" type="checkbox">I understand another attempt may reveal more about our choices and change the incentive to accept. I want to try again.</label>
-<p class="muted">This browser records sessions authorized for this wallet and job, including attempts that disconnect before computing. Other browsers, cleared storage and sessions before this update are not counted. This is not a global one-attempt limit.</p>
-<p class="muted">Connection messages include public terms and network details, not your private choices. Assisted mode uses public STUN for discovery. Configure a TURN relay for restrictive networks; connectivity still needs testing on your route.</p>
-<fieldset id="choices" disabled><legend>Which splits would you accept?</legend><div id="choice-list"></div><button id="compute" class="primary">Lock my choices and compute</button></fieldset>
-<p id="compute-progress" role="status" aria-live="off"></p>
-<p class="muted">A failed draw can miss other mutually acceptable splits. Results reveal some information, and either party can stop before payment.</p><button id="disconnect">Disconnect session</button><p id="result" role="status" aria-live="polite">No private result yet.</p>
+
+<!-- 3 AGREE IN PRIVATE -->
+<section id="negotiation" class="step" data-step="3" data-phase="setup" hidden>
+  <p class="count">Step 3 of 4</p>
+  <h1 id="v-neg-title">Put four splits on the table.</h1>
+  <p class="help" id="v-neg-help"></p>
+  <p class="minor" id="v-neg-job"></p>
+
+  <div class="outcome" id="v-outcome" hidden><strong id="v-outcome-title"></strong><p id="v-outcome-body"></p></div>
+  <div class="go" id="v-after" hidden><button type="button" class="btn" data-goto="4" id="v-to-pay" hidden>Review the payment</button></div>
+
+  <div id="buyer-menu">
+    <p class="lead">Each split is the provider's total for this job, before fees. You get the rest back.</p>
+    <div class="opts">
+      <label class="field" for="option-0"><span>Split 1</span><input id="option-0" inputmode="decimal"></label>
+      <label class="field" for="option-1"><span>Split 2</span><input id="option-1" inputmode="decimal"></label>
+      <label class="field" for="option-2"><span>Split 3</span><input id="option-2" inputmode="decimal"></label>
+      <label class="field" for="option-3"><span>Split 4</span><input id="option-3" inputmode="decimal"></label>
+    </div>
+    <div class="go"><button id="prepare-session" class="btn">Review these splits</button></div>
+  </div>
+
+  <div id="v-provider-wait" class="v-early" hidden><p class="lead">Ask the buyer for the invitation link and open it in this browser. The link carries the four splits they are offering.</p></div>
+
+  <div id="share-panel" class="share" hidden>
+    <label class="field" for="share-link" style="max-width:none"><span>Send this link to the provider</span><small>Keep it between the two of you. It cannot approve a payment by itself.</small></label>
+    <div class="rowx"><input id="share-link" readonly><button id="copy-invite" class="btn">Copy link</button></div>
+  </div>
+
+  <fieldset id="choices" class="splits" disabled>
+    <legend class="sr">Which splits would you accept?</legend>
+    <div class="splits-h"><span id="v-col-a">The splits on the table</span><span>Their answer</span></div>
+    <div id="choice-list"></div>
+    <div class="go" id="v-choose-go"><button id="compute" class="btn">Lock my choices</button><span class="muted">Tick none if you would rather let the judge decide.</span></div>
+  </fieldset>
+
+  <p id="attempt-history" class="minor v-early">Local attempt history is checked before you sign a session.</p>
+  <label id="retry-warning" class="tick" hidden><input id="retry-consent" type="checkbox"><span class="box"></span><span>I understand another attempt may reveal more about our choices and change the incentive to accept. I want to try again.</span></label>
+  <div class="go" id="v-share-go" hidden><button id="share-invitation" class="btn" disabled>Sign and create the invitation link</button><span class="muted">This does not approve any payment.</span></div>
+  <div class="go" id="v-join"><button id="accept" class="btn" disabled>Sign session and connect</button><button id="load-shared" class="btn quiet" hidden>Check the invitation again</button></div>
+  <p id="invite-status" class="notice" role="status" aria-live="polite"></p>
+  <p id="connection-status" class="minor" role="status" aria-live="polite"></p>
+  <p id="compute-progress" class="minor" role="status" aria-live="off"></p>
+  <p id="result" class="sr" role="status" aria-live="polite">No private result yet.</p>
+  <p class="notice" id="v-result-note" hidden></p>
+
+  <p id="session-expiry" class="minor" role="status"></p>
+  <p class="minor" id="v-end-session"><button id="disconnect" class="linkish">End this session</button></p>
+
+  <details class="adv v-early"><summary>Connection settings</summary>
+    <label class="field" for="connection-mode"><span>Connection route</span><select id="connection-mode"><option value="assisted">Assisted: public STUN, optional TURN relay</option><option value="local">Local only: no helper servers</option></select></label>
+    <label class="field" for="turn-config"><span>Temporary TURN credentials (optional)</span><small>An iceServers array from your relay operator. Never a permanent API key.</small><textarea id="turn-config" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+    <label class="tick"><input id="relay-only" type="checkbox"><span class="box"></span><span>Use only the configured TURN relay</span></label>
+    <p>Assisted mode contacts Cloudflare's public STUN server when you start connecting. STUN alone can fail on some networks. A TURN relay carries encrypted traffic and sees connection metadata. Changing these needs a fresh session.</p>
+  </details>
+  <details class="adv v-early"><summary>Advanced: connect by hand, without a link</summary>
+    <button id="offer" class="btn quiet" disabled>Create a manual invitation</button>
+    <label class="field" for="signal-in"><span>The other person's connection message</span><textarea id="signal-in" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+    <button id="review-invitation" class="btn quiet">Check the incoming invitation</button>
+    <label class="field" for="signal-out"><span>Your public connection message</span><textarea id="signal-out" rows="4" readonly></textarea></label>
+    <p>Connection messages carry the public terms and network details, never your ticks.</p>
+    <pre id="session-details">No session prepared.</pre>
+  </details>
+  <p class="minor v-early">This browser remembers sessions signed for this wallet and job. Other browsers and cleared storage are not counted, so this is not a global one-attempt limit.</p>
 </section>
-<section id="payment" class="panel" hidden><h2>4. Approve the exact payment</h2><p>Use the same work reference on both sides, then review the result. The reference is hashed locally; its hash and the payment amount become public on chain.</p><label for="work-reference">Agreed work reference or deliverable URL</label><input id="work-reference" maxlength="2000" autocomplete="off"><button id="review-payment">Review payout</button><pre id="payout">No payout reviewed.</pre>
-<button id="claim" disabled>Provider: review claim submission</button><p class="muted">A positive payout needs the provider’s matching claim before either payment approval. A full refund needs no positive claim.</p>
-<label class="choice"><input id="consent" type="checkbox" disabled>I approve this exact payout, recipients, fees and deadline.</label><button id="sign-payment" disabled>Sign payment approval</button>
-<p id="approval-delivery" role="status" aria-live="polite">With an invite link, signed approvals are exchanged automatically. Payment still needs a separate transaction.</p><button id="send-approval" hidden>Resend signed approval</button>
-<details><summary>Advanced manual payment approval exchange</summary><label for="payment-out">Your payment approval</label><textarea id="payment-out" rows="4" readonly></textarea><label for="payment-in">Other participant’s payment approval</label><textarea id="payment-in" rows="4" autocomplete="off" spellcheck="false"></textarea></details><button id="verify-payment" disabled>Verify their approval</button><button id="settle" class="primary" disabled>Review settlement transaction</button>
+
+<!-- 4 PAY -->
+<section id="payment" class="step" data-step="4" data-pay="ref" hidden>
+  <p class="count">Step 4 of 4</p>
+  <h1>Approve the exact payment.</h1>
+  <p class="help" id="v-pay-help">Check the amounts. Approving is separate from agreeing, and you can still say no.</p>
+
+  <div id="v-ref">
+    <label class="field" for="work-reference"><span>What was delivered?</span><small>A link or a short reference to the work. Both of you must type exactly the same text. Only a fingerprint of it goes on chain, with the amounts.</small><input id="work-reference" maxlength="2000" autocomplete="off"></label>
+    <div class="go"><button id="review-payment" class="btn">Show the payment</button></div>
+  </div>
+
+  <div class="v-after-review">
+    <div class="receipt" id="v-receipt"></div>
+    <div class="go" id="v-claim-go"><button id="claim" class="btn" disabled>Record my claim for this amount</button><span class="muted">Your claim goes on chain first. It moves no money.</span></div>
+    <p class="minor" id="v-claim-note"></p>
+    <label class="tick"><input id="consent" type="checkbox" disabled><span class="box"></span><span>I approve this exact payout, recipients, fees and deadline.</span></label>
+    <ul class="checks">
+      <li id="v-chk-claim" hidden><span>Your claim, recorded on chain</span><span class="m">Waiting for you</span></li>
+      <li id="v-chk-mine"><span>Your approval</span><span class="m">Waiting for you</span></li>
+      <li id="v-chk-theirs"><span>Their approval</span><span class="m">Not received yet</span></li>
+    </ul>
+    <div class="go">
+      <button id="sign-payment" class="btn" disabled>Sign my approval</button>
+      <button id="verify-payment" class="btn quiet" disabled>Check their approval</button>
+      <button id="settle" class="btn quiet" disabled>Pay both sides</button>
+    </div>
+    <p id="approval-delivery" class="minor" role="status" aria-live="polite">With an invite link, signed approvals are exchanged automatically. Payment still needs a separate transaction.</p>
+    <p class="minor" id="v-resend"><button id="send-approval" class="linkish" hidden>Send my approval again</button></p>
+    <div id="v-left" hidden><p class="notice">The other side has left this session. Your signed approvals are still valid. If they already paid, the job is settled and you can check it. Checking ends this session on this page.</p><div class="go"><button type="button" class="btn quiet" id="v-check-paid">Check whether the job was paid</button></div></div>
+  </div>
+  <details class="adv"><summary>Full payment details</summary><pre id="payout">No payout reviewed.</pre></details>
+  <details class="adv"><summary>Advanced: exchange approvals by hand</summary>
+    <label class="field" for="payment-out"><span>Your payment approval</span><textarea id="payment-out" rows="4" readonly></textarea></label>
+    <label class="field" for="payment-in"><span>The other person's payment approval</span><textarea id="payment-in" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+  </details>
 </section>
+
 </fieldset>
-<section id="tx-review" class="panel" hidden><h2>Confirm the next transaction</h2><pre id="transaction-details"></pre><p>Terms and contract execution are checked again before the wallet opens. Your wallet will display the network fee.</p><button id="confirm-tx" class="primary">Confirm in wallet</button><button id="cancel-tx">Cancel</button></section>
-<section class="panel"><h2>Transaction history</h2><pre id="transactions">No transaction submitted from this page.</pre><p class="muted">Keep these hashes if you close the page. A timeout while waiting is not proof that a submitted transaction failed.</p></section>
-</main><!-- BUNDLE --></body></html>
+
+<!-- shown after the settlement transaction confirms -->
+<section class="step" data-step="4" id="v-end" hidden>
+  <p class="count">Done</p>
+  <h1>Paid.</h1>
+  <p class="help">The escrow has paid both sides and this job is closed.</p>
+  <div class="receipt" id="v-end-receipt"></div>
+  <div class="go"><a class="btn" href="app.html">Start another settlement</a><a class="btn quiet" href="./">Back to the home page</a></div>
+</section>
+
+<details class="adv" id="v-history-box"><summary id="v-history-sum">Transaction history</summary>
+  <ul class="history" id="v-history"></ul>
+  <pre id="transactions" class="gone">No transaction submitted from this page.</pre>
+  <p>Keep these if you close the page. A timeout while waiting is not proof that a transaction failed.</p>
+</details>
+</main>
+
+<div class="dock">
+  <section id="tx-review" hidden aria-labelledby="v-tx-h">
+    <h2 id="v-tx-h">Confirm this in your wallet</h2>
+    <p id="v-tx-action"></p>
+    <dl class="tx-facts" id="v-tx-facts"></dl>
+    <div class="go"><button id="confirm-tx" class="btn">Confirm in wallet</button><button id="cancel-tx" class="btn quiet">Cancel</button><span class="muted">Checked again before your wallet opens. Your wallet shows the network fee.</span></div>
+    <details class="adv"><summary>Technical details</summary><pre id="transaction-details"></pre></details>
+  </section>
+  <p id="status" role="status" aria-live="polite">Checking the network.</p>
+</div>
+
+</div><!-- BUNDLE -->
+<script>
+/* Presentation only. Reads the state browser/app.mjs leaves in the DOM and decides what is shown.
+   It never signs, sends, computes or stores anything, and writes only to elements whose id starts
+   with "v-" (plus button labels and decoration inside #choice-list). All text is set with textContent. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id), body = document.body;
+  const txt = id => ($(id).textContent || '').trim();
+  const parse = id => { try { const v = JSON.parse($(id).textContent); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+  const isAddr = a => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a);
+  const short = a => isAddr(a) ? a.slice(0, 6) + '…' + a.slice(-4) : String(a ?? '');
+  const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  const attr = (el, n, v) => { if (el.getAttribute(n) !== v) el.setAttribute(n, v); };
+  const show = (el, on) => { if (el.hidden !== !on) el.hidden = !on; };
+  const cls = (el, n, on) => { if (el.classList.contains(n) !== on) el.classList.toggle(n, on); };
+  const make = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
+  const USDT_XLAYER = '0x779Ded0c9e1022225f8E0630b35a9b54bE713736';
+
+  let view = 1, prevFar = 1, wasConnected = false, jobSeen = false, pickOther = false, locked = false;
+  let claimMark = -1, verified = false, lastIn = '', ended = false, dealSeen = false, paid = { job: '', gross: 0 };
+  const num = v => parseFloat(String(v));
+  const cache = {};
+  const changed = (key, value) => { if (cache[key] === value) return false; cache[key] = value; return true; };
+
+  const states = { 'Open — awaiting funding': 'Open, not funded yet', 'Funded': 'Funded', 'Final delivery submitted': 'Delivery submitted',
+    'Completed': 'Paid in full', 'Rejected / closed': 'Closed', 'Expired': 'Expired' };
+  function plainAction(action) {
+    const a = String(action ?? '');
+    let m;
+    if ((m = a.match(/^Open job with provider (0x[0-9a-fA-F]{40})/))) return 'Open a job with provider ' + short(m[1]);
+    if (/^Set budget to /.test(a)) return 'Set the price for this job to ' + ($('budget').value.trim() || 'the amount you entered');
+    if (a === 'Approve only the job budget') return 'Allow the escrow to take exactly the job price. Step 1 of 2.';
+    if (a === 'Reset token approval to zero') return 'Reset an old token allowance to zero first';
+    if (a === 'Fund this exact job budget') return 'Put the payment in escrow. Step 2 of 2.';
+    if (a === 'Record the agreed cumulative payout claim') return 'Record your claim for the agreed amount';
+    if (a === 'Revoke all outstanding approvals for this job') return 'Cancel every approval you gave on this job';
+    if (a === 'Settle the exact signed payout') return 'Pay both sides the agreed amounts';
+    if (/^Return the remaining /.test(a)) return 'Return what is left in escrow to the buyer';
+    if (/^Reject the pending provider claim /.test(a)) return 'Reject the provider’s waiting claim. This pays nobody.';
+    return a;
+  }
+  function line(label, value, small) {
+    const row = make('div', 'line' + (small ? ' small' : ''));
+    row.append(make('span', '', label), make('b', '', value));
+    return row;
+  }
+  function receipt(target, p, role, done) {
+    const when = new Date(p.deadline);
+    target.replaceChildren(
+      line(role === 'provider' ? (done ? 'You received' : 'You receive') : (done ? 'Provider received' : 'Provider receives'), String(p.providerReceives)),
+      line(role === 'buyer' ? (done ? 'You received back' : 'You receive back') : (done ? 'Buyer received back' : 'Buyer receives back'), String(p.buyerReceives)),
+      line('Platform fee', String(p.platformFee), true),
+      line('Judge’s fee', String(p.evaluatorFee), true),
+      line('Paid to', short(p.providerRecipient) + ' and ' + short(p.buyerRecipient), true),
+      line('Token', String(p.paymentToken) + ' · ' + short(p.tokenAddress), true),
+      ...(done ? [] : [line('Approval expires', isNaN(when) ? String(p.deadline) : when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true)]));
+  }
+
+  function render() {
+    const connected = !$('connected').disabled, busy = body.getAttribute('aria-busy') === 'true';
+    if (!connected) { jobSeen = false; pickOther = false; }
+    wasConnected = connected;
+    const job = connected && jobSeen ? parse('job-details') : null;
+    const rows = Object.fromEntries([...$('job-summary').children].map(r => [r.children[0]?.textContent, r.children[1]?.textContent]));
+    const role = !job ? '' : rows['Your role'] === 'Buyer' ? 'buyer' : rows['Your role'] === 'Provider' ? 'provider' : '';
+    const result = txt('result');
+    const closed = !!job && ['Rejected / closed', 'Completed'].includes(job.state);
+    const paidElsewhere = closed && paid.gross > 0 && String(job.jobId) === paid.job && Math.abs(num(job.alreadyPaidGross) - paid.gross) < 1e-9;
+    ended = /^Settlement confirmed/.test(result) || paidElsewhere;
+    attr(body, 'data-ended', String(ended));
+    const far = !connected ? 1 : ended || !$('payment').hidden ? 4 : (job && !$('negotiation').hidden) ? 3 : 2;
+    if (far !== prevFar) {
+      if (far < view) view = far; else if (far > prevFar && far <= 3) view = far;
+      prevFar = far;
+    }
+    if (ended) view = 4;
+    if (view > far) view = far;
+    attr(body, 'data-view', String(view)); attr(body, 'data-role', role);
+
+    // rail
+    for (const li of $('v-progress').children) {
+      const k = Number(li.dataset.step), done = ended || k < far, button = li.querySelector('button');
+      cls(li, 'done', done); cls(li, 'now', k === view);
+      put(li.querySelector('.mark'), done ? '✓' : String(k));
+      if (button.disabled !== k > far) button.disabled = k > far;
+      attr(button, 'aria-current', k === view ? 'step' : 'false');
+    }
+    const wallet = (txt('connection').match(/Wallet:\s*(0x[0-9a-fA-F]{40})/) || [])[1] || '';
+    const summary = txt('setup-summary');
+    const net = /^Local test network/.test(summary) ? 'Local test network' : /^X Layer/.test(summary) ? 'X Layer' : '';
+    if (changed('who', [connected, wallet, role, net].join('|'))) {
+      const who = $('v-who');
+      if (!connected || !wallet) who.replaceChildren(make('span', '', 'Not connected'));
+      else who.replaceChildren(make('b', '', role === 'buyer' ? 'You are the buyer' : role === 'provider' ? 'You are the provider' : 'Connected'),
+        make('span', 'addr', short(wallet)), make('span', '', net));
+    }
+
+    // step 1
+    const netOk = connected || !$('connect').disabled;
+    show($('load-site'), !netOk && !busy);
+    show($('v-connected'), connected); put($('v-connected-text'), connected ? 'Connected as ' + short(wallet) + (net ? ' on ' + net : '') + '.' : '');
+    show($('v-continue-1'), connected);
+    put($('connect'), connected ? 'Connect a different wallet' : 'Connect wallet'); cls($('connect'), 'quiet', connected);
+
+    // step 2
+    const picking = !job || pickOther;
+    show($('v-job-pick'), picking); show($('v-job-loaded'), !picking);
+    const mode = document.querySelector('input[name="v-jobmode"]:checked')?.value ?? 'open';
+    show($('v-job-open'), mode === 'open'); show($('v-job-join'), mode === 'join');
+    show($('v-invite-retry'), picking && !$('invitation-note').hidden);
+    let title = 'Which job is this about?', help = 'A job holds the payment in escrow until you settle or the judge decides.', wait = '';
+    if (job && !pickOther) {
+      const open = /^Open/.test(job.state), funded = job.state === 'Funded';
+      const priced = job.budget !== 'Not set' && !/^0(\.0+)?(\s|$)/.test(String(job.budget));
+      const expired = !$('recovery-panel').hidden;
+      if (expired) { title = 'The job deadline has passed.'; help = 'Nothing new can be agreed on this job. The buyer can take back what is left in escrow.'; }
+      else if (open && role === 'provider' && !priced) { title = 'Name the price for this job.'; help = 'The buyer opened this job for you. Set the total price. The buyer then puts that amount in escrow.'; }
+      else if (open && role === 'provider') { title = 'Waiting for the buyer to fund the job.'; help = 'You set the price. You can still change it below until the buyer funds it.'; wait = 'The buyer needs to open this site, load this job and put the payment in escrow.'; }
+      else if (open && role === 'buyer' && !$('fund-panel').hidden) { title = 'Put the payment in escrow.'; help = 'The provider set the price shown below. Check it, then fund the job. Nobody can take the money out alone.'; }
+      else if (open && role === 'buyer') { title = 'Send the provider this job number.'; help = 'The provider sets the price next. They open this site, connect their wallet, choose “I have a job number” and enter it.'; wait = 'Waiting for the provider to set the price.'; }
+      else if (funded) { title = 'The job is funded.'; help = role === 'buyer' ? 'Next, put four possible splits on the table and invite the provider.' : 'Next, open the invitation link the buyer sends you.'; }
+      else { title = 'This job is closed.'; help = 'Nothing more can be settled here. The details below show how it ended.'; }
+      const judge = (txt('fallback-info').match(/evaluator:\s*(0x[0-9a-fA-F]{40})/) || [])[1];
+      const token = String(rows['Payment token'] ?? '');
+      const key = JSON.stringify([job, rows, judge]);
+      if (changed('ticket', key)) {
+        const closes = new Date(job.expires);
+        const list = [['Job ' + job.jobId, states[job.state] ?? String(job.state)],
+          ['Your role', role === 'buyer' ? 'Buyer. You are paying.' : 'Provider. You are being paid.'],
+          ['In escrow', rows['In escrow'] === 'Awaiting budget' ? 'Nothing yet' : String(rows['In escrow'] ?? ''), true],
+          ['Price', job.budget === 'Not set' ? 'Not set yet' : String(job.budget)],
+          ...(/^0(\.0+)?(\s|$)/.test(String(job.alreadyPaidGross)) ? [] : [['Already paid', String(job.alreadyPaidGross)]]),
+          ['Work', String(job.description || 'No description')],
+          ['Buyer', short(job.buyer) + (role === 'buyer' ? ' (you)' : '')],
+          ['Provider', short(job.provider) + (role === 'provider' ? ' (you)' : '')],
+          ...(token && token !== 'Not set' ? [['Token', token.replace(/0x[0-9a-fA-F]{40}/, short)]] : []),
+          ['Closes', isNaN(closes) ? String(job.expires) : closes.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })],
+          ...(judge ? [['If you do not settle', 'Judge ' + short(judge) + ' decides, all or nothing']] : [])];
+        $('v-ticket').replaceChildren(...list.map(([k, v, strong]) => {
+          const row = make('div', 'row'), dd = make('dd');
+          if (strong) dd.append(make('b', '', v)); else dd.textContent = v;
+          row.append(make('dt', '', k), dd); return row;
+        }));
+      }
+      const left = txt('job-expiry').match(/(\d+) minute\(s\) remaining/);
+      put($('v-expiry'), left ? 'Closes in ' + (Number(left[1]) >= 120 ? Math.floor(Number(left[1]) / 60) + ' hours' : left[1] + ' minutes') + '.' : '');
+      show($('v-job-next'), funded && !expired && far >= 3);
+      put($('v-job-number'), wait ? 'Job ' + job.jobId : ''); put($('v-job-wait-text'), wait);
+      show($('v-usdt'), net === 'X Layer' && !$('budget-panel').hidden);
+    }
+    show($('v-job-wait'), !!wait);
+    put($('v-job-title'), title); put($('v-job-help'), help);
+    cache.waiting = !!wait && view === 2 && !busy && $('tx-review').hidden;
+
+    // step 3
+    const list = $('choice-list'), labels = [...list.children], hasSession = labels.length > 0;
+    const shared = !$('share-panel').hidden, canChoose = !$('choices').disabled;
+    if (!hasSession) { locked = false; dealSeen = false; }
+    if (/^Both accepted/.test(result)) dealSeen = true;
+    const deal = dealSeen && (/^Both accepted/.test(result) || /^Session aborted/.test(result)), nodeal = /^No deal/.test(result), aborted = !deal && /^Session aborted/.test(result);
+    const phase = deal || nodeal || aborted ? 'done' : !hasSession ? 'setup' : canChoose ? 'choose' : locked ? 'wait'
+      : shared ? 'invite' : role === 'provider' && $('accept').disabled ? 'connecting' : 'review';
+    attr($('negotiation'), 'data-phase', phase);
+    const prior = job && !/^0(\.0+)?(\s|$)/.test(String(job.alreadyPaidGross));
+    for (const label of labels) {
+      if (label.dataset.v) continue;
+      const input = label.querySelector('input'), raw = label.textContent.trim();
+      const m = raw.match(/^Provider receives (.+) more; buyer receives (.+)\.$/);
+      const t = make('span', 't');
+      if (m) {
+        label.dataset.a = m[1]; label.dataset.b = m[2];
+        t.append(make('b', '', (role === 'provider' ? 'You get ' : 'Provider gets ') + m[1] + (prior ? ' more' : '')),
+          make('small', '', (role === 'buyer' ? 'You get ' : 'Buyer gets ') + m[2] + ' back. Amounts are after fees.'));
+      } else t.textContent = raw;
+      const cell = make('span', 'cellr'), bar = make('span', 'seal');
+      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', 'Sealed'); cell.append(bar);
+      label.replaceChildren(input, make('span', 'box'), t, cell);
+      label.dataset.v = '1';
+    }
+    const won = deal ? Number($('result').getAttribute('data-split') ?? -1) : -1;
+    labels.forEach((label, i) => {
+      cls(label, 'won', i === won);
+      if (i === won && !label.dataset.open) {
+        label.dataset.open = '1';
+        const cell = label.querySelector('.cellr'), bar = cell?.querySelector('.seal');
+        if (bar) { bar.classList.add('lift'); setTimeout(() => cell.replaceChildren(make('span', 'shown', 'Accepted')), 480); }
+      }
+    });
+    const hasInvite = !$('load-shared').hidden;
+    const text3 = {
+      setup: role === 'provider'
+        ? [hasInvite ? 'Check your invitation.' : 'Open the buyer’s invitation link.', hasInvite ? 'The page checks the job and the buyer’s signature before it asks you to sign anything.' : 'The job is funded and ready.']
+        : ['Put four splits on the table.', 'Each one is a possible final payment. You will both tick the ones you could accept, in private. Then one is drawn.'],
+      review: role === 'provider'
+        ? ['You are invited to settle this job.', 'These are the four splits the buyer put on the table. Signing connects you to the buyer. It does not approve any payment.']
+        : ['Check the splits, then create the link.', 'Signing creates the invitation. It does not approve any payment.'],
+      invite: ['Send this link to the provider.', 'Keep this page open. It connects by itself when they accept.'],
+      connecting: ['Connecting to the buyer.', 'Keep this page open.'],
+      choose: ['Tick every split you would accept.', 'One split will be drawn. Your ticks cannot change which one, so on a single attempt the honest answer is your best answer. They are not sent to the other side or to us.'],
+      wait: ['Your ticks are locked.', 'When the other side has locked theirs, your two browsers run the draw together. This can take a minute on a slow connection.'],
+      done: [aborted ? 'The session stopped.' : 'The draw is done.', ''],
+    }[phase];
+    put($('v-neg-title'), text3[0]); put($('v-neg-help'), text3[1]);
+    put($('v-neg-job'), job ? 'Job ' + job.jobId + ' · ' + (rows['In escrow'] ?? '') + ' in escrow · ' + (role === 'buyer' ? 'provider ' + short(job.provider) : 'buyer ' + short(job.buyer)) : '');
+    put($('v-col-a'), phase === 'choose' ? 'You would accept' : 'The splits on the table');
+    show($('v-provider-wait'), phase === 'setup' && role === 'provider' && !hasInvite);
+    show($('v-join'), !$('accept').disabled || hasInvite);
+    show($('v-share-go'), phase === 'review' && role === 'buyer');
+    cls($('attempt-history'), 'gone', !/^[1-9]/.test(txt('attempt-history')));
+    cls($('prepare-session'), 'quiet', phase === 'review');
+    put($('prepare-session'), phase === 'review' ? 'Update the splits' : 'Review these splits');
+    show($('v-outcome'), phase === 'done'); cls($('v-outcome'), 'deal', deal);
+    if (deal) {
+      const w = labels[won];
+      put($('v-outcome-title'), 'You both accepted this split.');
+      put($('v-outcome-body'), (w?.dataset.a ? 'Provider gets ' + w.dataset.a + '. Buyer gets ' + w.dataset.b + ' back. ' : '') + 'Nothing is paid until you each approve it.');
+    } else if (nodeal) {
+      put($('v-outcome-title'), 'No deal on this draw.');
+      put($('v-outcome-body'), 'You are not told which split was drawn. Your ticks and theirs stay sealed. The job stays in escrow and the judge can still decide. To try once more, end this session below. Each extra attempt reveals a little more.');
+    } else if (aborted) {
+      put($('v-outcome-title'), 'Nothing was decided.');
+      put($('v-outcome-body'), 'The connection dropped or timed out before the draw finished. This is not a no-deal result. End this session to start a new one.');
+    }
+    show($('v-after'), phase === 'done' && far === 4); show($('v-to-pay'), far === 4);
+    const other = phase !== 'done' && !ended && result !== 'No private result yet.' ? result : '';
+    show($('v-result-note'), !!other); put($('v-result-note'), other);
+
+    // step 4
+    const payout = parse('payout'), reviewed = !!payout && 'providerReceives' in payout;
+    attr($('payment'), 'data-pay', reviewed ? 'review' : 'ref');
+    if (reviewed && changed('receipt', $('payout').textContent + role)) { receipt($('v-receipt'), payout, role, false); receipt($('v-end-receipt'), payout, role, true); }
+    if (reviewed && job) paid = { job: String(job.jobId), gross: num(payout.providerReceives) + num(payout.platformFee) + num(payout.evaluatorFee) };
+    const mine = $('payment-out').value !== '', incoming = $('payment-in').value.trim();
+    if (incoming !== lastIn) { lastIn = incoming; verified = false; }
+    if (!reviewed) { verified = false; claimMark = -1; }
+    if (/payment approval verified\.$/.test(txt('status'))) verified = true;
+    const ready = !$('settle').disabled; if (ready) verified = true;
+    const history = parse('transactions'), sent = Array.isArray(history) ? history : [];
+    const claimed = claimMark >= 0 && sent.length > claimMark && sent[sent.length - 1].status === 'confirmed';
+    const canClaim = role === 'provider' && !$('claim').disabled;
+    show($('v-claim-go'), canClaim && !claimed);
+    const li0 = $('v-chk-claim'); show(li0, role === 'provider' && reviewed && (canClaim || claimed)); cls(li0, 'ok', claimed); put(li0.children[1], claimed ? 'Done' : 'Waiting for you');
+    put($('v-claim-note'), role === 'buyer' && reviewed && !mine ? 'The provider records its claim on chain first. If signing says the claim is missing, give them a moment and try again.' : '');
+    const li1 = $('v-chk-mine'), li2 = $('v-chk-theirs');
+    cls(li1, 'ok', mine); put(li1.children[0], mine ? 'Your approval, signed' : 'Your approval'); put(li1.children[1], mine ? 'Done' : 'Waiting for you');
+    cls(li2, 'ok', verified && !!incoming);
+    put(li2.children[0], verified && incoming ? 'Their approval, checked by this page' : incoming ? 'Their approval has arrived' : 'Their approval');
+    put(li2.children[1], verified && incoming ? 'Done' : incoming ? 'Needs checking' : 'Not received yet');
+    const next = canClaim && !claimed ? 'claim' : !mine ? 'sign-payment' : incoming && !verified ? 'verify-payment' : ready ? 'settle' : '';
+    for (const id of ['claim', 'sign-payment', 'verify-payment', 'settle']) cls($(id), 'quiet', id !== next);
+    show($('verify-payment'), !!incoming && !verified);
+    show($('sign-payment'), !mine); show($('approval-delivery'), !ready); show($('v-resend'), !ready);
+    show($('v-left'), reviewed && mine && /^Session aborted/.test(txt('status')));
+    show($('v-end'), ended);
+
+    // dock and history
+    const tx = $('tx-review').hidden ? null : parse('transaction-details');
+    if (tx && changed('tx', $('transaction-details').textContent)) {
+      put($('v-tx-action'), plainAction(tx.action));
+      $('v-tx-facts').replaceChildren(...[['From', short(tx.from)], ['To contract', short(tx.to)], ['Network', String(tx.network) === '196' ? 'X Layer' : String(tx.network) === '31337' ? 'Local test network' : 'Chain ' + tx.network]].map(([k, v]) => {
+        const d = make('div'); d.append(make('dt', '', k), make('dd', k === 'Network' ? '' : 'addr', v)); return d;
+      }));
+    }
+    if (changed('history', $('transactions').textContent)) {
+      put($('v-history-sum'), 'Transaction history' + (sent.length ? ' (' + sent.length + ')' : ''));
+      $('v-history').replaceChildren(...(sent.length ? sent.map(e => {
+        const li = make('li'); li.append(make('span', 'addr', String(e.hash)), make('span', '', String(e.status))); return li;
+      }) : [make('li', '', 'No transaction sent from this page yet.')]));
+    }
+  }
+
+  let queued = false;
+  const schedule = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; try { render(); } catch (error) { console.error('view', error); } }, 30); };
+  new MutationObserver(records => {
+    for (const r of records) if (r.type === 'childList' && r.target.id === 'job-summary' && r.addedNodes.length && !$('connected').disabled) { jobSeen = true; pickOther = false; }
+    schedule();
+  }).observe(body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-busy', 'data-split'] });
+  setInterval(schedule, 500);
+
+  document.addEventListener('click', event => {
+    const target = event.target.closest?.('[data-goto]');
+    if (target && !target.disabled) { view = Number(target.dataset.goto); schedule(); window.scrollTo(0, 0); }
+  });
+  document.addEventListener('change', schedule);
+  $('compute').addEventListener('click', () => { locked = true; schedule(); }, true);
+  $('connect').addEventListener('click', () => { jobSeen = false; pickOther = false; schedule(); }, true);
+  $('claim').addEventListener('click', () => { const h = parse('transactions'); claimMark = Array.isArray(h) ? h.length : 0; }, true);
+  $('v-other-job').addEventListener('click', () => { pickOther = true; const join = document.querySelector('input[name="v-jobmode"][value="join"]'); join.checked = true; schedule(); });
+  $('v-refresh').addEventListener('click', () => $('load-job').click());
+  $('v-check-paid').addEventListener('click', () => $('load-job').click());
+  $('v-invite-again').addEventListener('click', () => $('load-shared').click());
+  $('v-usdt').addEventListener('click', () => { $('token').value = USDT_XLAYER; });
+  setInterval(() => { if (cache.waiting && document.visibilityState === 'visible' && $('job-id').value.trim()) $('load-job').click(); }, 10000);
+
+  render();
+  if (/^https?:$/.test(location.protocol) && $('connect').disabled) $('load-site').click();
+})();
+</script>
+</body></html>

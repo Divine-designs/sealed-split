@@ -3,103 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0c1916">
-  <title>Sealed Split | Find your common ground</title>
-  <meta name="description" content="A private settlement prototype for disputed work. Explore a payment split together, then separately approve the exact payout. Built with TapeOut for X Layer.">
-  <meta property="og:title" content="Sealed Split | Find your common ground">
-  <meta property="og:description" content="Private choices. A shared rule. A payment you both approve.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="no-referrer">
+  <title>Sealed Split | Agree on a payout without showing your limit</title>
+  <meta name="description" content="When a job ends in a dispute, each side privately ticks the payment splits it would accept. One split is drawn. If both ticked it, the escrow pays it. Built with TapeOut on X Layer.">
+  <meta property="og:title" content="Sealed Split">
+  <meta property="og:description" content="Agree on a payout without showing your limit.">
   <meta property="og:type" content="website">
-  <link rel="preload" href="assets/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/common-ground.png" as="image">
   <!-- STYLES -->
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header wrap">
-  <a class="wordmark" href="./" aria-label="Sealed Split home">sealed<span>split</span><span class="wordmark-slash" aria-hidden="true">/</span></a>
-  <nav aria-label="Main navigation">
-    <a href="#how-it-works">How it works</a><a href="#approach">The approach</a><a href="#questions">Questions</a>
-  </nav>
-  <div class="header-actions"><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Change color theme" hidden>Theme</button><a class="button button-small" href="app.html">Open prototype <span aria-hidden="true">↗</span></a></div>
-</header>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Sealed Split home">
+      <svg viewBox="0 0 34 24" aria-hidden="true"><rect x="0" y="2" width="22" height="8"/><rect x="12" y="14" width="22" height="8"/><rect x="12" y="1" width="10" height="22" fill="#fff" stroke="#000" stroke-width="2"/></svg>
+      Sealed Split
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#learn">What each side learns</a>
+      <a href="#questions">Questions</a>
+      <a class="btn" href="app.html">Open the app</a>
+    </nav>
+  </header>
+</div>
+
 <main id="main">
-  <section class="hero wrap" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow">A little room for agreement</p>
-      <h1 id="hero-title">Find your <span>common ground.</span></h1>
-      <p class="hero-description">Private settlement for disputed work. Explore a payment split together, then decide whether to approve it.</p>
-      <a class="button" href="#example">Explore a settlement <span aria-hidden="true">↘</span></a>
-    </div>
-    <figure class="hero-art"><img src="assets/common-ground.png" width="1536" height="1024" fetchpriority="high" alt="Two separate sculptural bands, silver and emerald, meeting along a shared seam."></figure>
-  </section>
-
-  <section class="context wrap" aria-label="Who this is for">
-    <p>For the work that’s done.<br><strong>And the payment still in question.</strong></p>
-    <div><p>When a project ends in disagreement, full payment or a full refund may miss the middle ground.</p><p>Sealed Split explores another option: a private settlement step before an independent evaluator decides.</p></div>
-  </section>
-
-  <section class="process wrap section" id="how-it-works" aria-labelledby="process-title">
-    <div class="section-heading"><h2 id="process-title">A shared decision.<br>On your own terms.</h2><p>Both sides stay in control, from the first choice to the final payment.</p></div>
-    <ol class="process-grid">
-      <li><span class="step-number" aria-hidden="true">01</span><h3>Agree the options</h3><p>Start with a funded job and four possible payment splits that both participants can inspect.</p></li>
-      <li><span class="step-number" aria-hidden="true">02</span><h3>Choose privately</h3><p>Each person marks the splits they would accept. The prototype compares choices through two-party computation.</p></li>
-      <li><span class="step-number" aria-hidden="true">03</span><h3>Check one split</h3><p>The rule selects one option independently of your choices and checks whether you both accept it.</p></li>
-      <li><span class="step-number" aria-hidden="true">04</span><h3>Approve together</h3><p>A match is an offer. Review the exact amounts and fees, then both sign before payment can move.</p></li>
-    </ol>
-  </section>
-
-  <section class="example section" id="example" aria-labelledby="example-title">
-    <div class="wrap example-layout">
-      <div class="example-copy"><p class="eyebrow">See the idea in action</p><h2 id="example-title">One job.<br>A few ways forward.</h2><p>A project has $100 in escrow. The buyer and provider disagree about how much of the work is complete.</p><p>Explore a single sampled split to see what the rule would do.</p><p class="small example-disclosure">Interactive illustration only. These example choices are visible. No wallet, private computation or payment is used here.</p></div>
-      <div class="settlement-example" aria-label="Illustrative settlement calculator">
-        <div class="example-top"><span>Project settlement</span><span class="example-tag">Illustration</span></div>
-        <div class="escrow-total"><span>Amount in escrow</span><strong>$100<span>.00</span></strong></div>
-        <div class="preference-key"><span>Example choices</span><span>Buyer / Provider</span></div>
-        <div class="options-grid" id="example-options" aria-label="Four possible provider payouts">
-          <div class="split-option" data-option="0"><span>Provider gets</span><strong>$0</strong><small>Accept / Decline</small></div>
-          <div class="split-option" data-option="1"><span>Provider gets</span><strong>$25</strong><small>Accept / Decline</small></div>
-          <div class="split-option" data-option="2"><span>Provider gets</span><strong>$60</strong><small>Accept / Accept</small></div>
-          <div class="split-option" data-option="3"><span>Provider gets</span><strong>$100</strong><small>Decline / Accept</small></div>
+  <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">Agree on a payout without showing your limit.</h1>
+        <p class="lede">When a job ends in a dispute, each side privately ticks the splits it would accept. One split is drawn. If you both ticked it, the escrow pays it. If not, your ticks stay sealed and the dispute goes to the judge as before.</p>
+        <div class="cta">
+          <a class="btn" href="app.html">Start a settlement</a>
+          <a class="btn quiet" href="#how">See how it works</a>
         </div>
-        <div class="example-result" id="example-result" aria-live="polite" aria-atomic="true"><span class="result-symbol" aria-hidden="true">?</span><div><strong id="example-result-title">Which option will be selected?</strong><p id="example-result-copy">Each split has an equal chance. Your choices do not move the draw.</p></div></div>
-        <div class="example-controls"><button class="button" id="draw-example" type="button" disabled>Draw an example <span aria-hidden="true">↗</span></button><button class="text-button" id="reset-example" type="button" disabled>Reset</button></div>
-        <p class="small">Amounts shown before fees. A no-deal result can miss a split you both accept. Repeated attempts can reveal more information.</p>
-        <noscript><p>This illustration needs JavaScript. In this example, only a $60 provider payout is accepted by both sides.</p></noscript>
+        <p class="state">Unaudited prototype for the X Layer TapeOut Accelerate hackathon. Use small amounts.</p>
       </div>
-    </div>
-  </section>
 
-  <section class="approach section wrap" id="approach" aria-labelledby="approach-title">
-    <div class="section-heading"><h2 id="approach-title">Private choices.<br>A rule you can inspect.</h2><p>The prototype connects a shared TapeOut circuit with a separate, jointly signed escrow payment.</p></div>
-    <div class="approach-grid">
-      <div class="circuit-figure" role="img" aria-label="Buyer and provider each supply their own private choices to a shared TapeOut rule. The result is a match or no deal, not permission to pay.">
-        <div class="circuit-parties"><div><span class="party-badge">B</span><strong>Buyer</strong><span>Own choices</span><span class="private-bits" aria-hidden="true">••••</span></div><div><span class="party-badge">P</span><strong>Provider</strong><span>Own choices</span><span class="private-bits" aria-hidden="true">••••</span></div></div>
-        <div class="circuit-path" aria-hidden="true"></div><div class="circuit-node"><span class="circuit-cross" aria-hidden="true">×</span><div><strong>One shared rule</strong><span>TapeOut circuit</span></div></div><div class="circuit-stem" aria-hidden="true"></div><div class="circuit-outcome">Match or no deal</div><p>Computation first. Payment consent separately.</p>
+      <div class="demo" id="demo" aria-labelledby="demo-h">
+        <h2 id="demo-h">Try it. You are the buyer.</h2>
+        <p class="sub">Tick what you would accept, then draw. The provider has already answered. You cannot see how.</p>
+        <div class="sheet" id="demo-sheet">
+          <div class="col-h">You would accept</div><div class="col-h">Provider would accept</div>
+          <div class="cell"><label class="tick"><input type="checkbox" data-i="0" checked><span class="box"></span><span>Provider gets 25%</span></label></div>
+          <div class="cell theirs" data-t="0"><span class="seal" role="img" aria-label="Sealed"></span></div>
+          <div class="cell"><label class="tick"><input type="checkbox" data-i="1" checked><span class="box"></span><span>Provider gets 50%</span></label></div>
+          <div class="cell theirs" data-t="1"><span class="seal" role="img" aria-label="Sealed"></span></div>
+          <div class="cell"><label class="tick"><input type="checkbox" data-i="2" checked><span class="box"></span><span>Provider gets 75%</span></label></div>
+          <div class="cell theirs" data-t="2"><span class="seal" role="img" aria-label="Sealed"></span></div>
+          <div class="cell"><label class="tick"><input type="checkbox" data-i="3"><span class="box"></span><span>Provider gets 100%</span></label></div>
+          <div class="cell theirs" data-t="3"><span class="seal" role="img" aria-label="Sealed"></span></div>
+        </div>
+        <div class="act">
+          <button class="btn" id="demo-draw" type="button">Draw one split</button>
+          <button class="linkish" id="demo-reset" type="button" hidden>Start over</button>
+          <button class="linkish" id="demo-reveal" type="button" hidden>Show the provider's ticks</button>
+        </div>
+        <div class="verdict" role="status" aria-live="polite">
+          <strong id="demo-title">Nothing drawn yet.</strong>
+          <span id="demo-copy">One split is picked at random. Your ticks cannot change which one.</span>
+        </div>
+        <p class="fine">This demo runs in this page only. No wallet, no payment. In the real app the provider's ticks are never shown.</p>
+        <noscript><p class="fine">The demo needs JavaScript. In this example the provider accepts 50%, 75% and 100%.</p></noscript>
       </div>
-      <div class="principles">
-        <article><h3>Designed to keep inputs local</h3><p>Each participant supplies their own choices to the private engine. Results still reveal some information; this is an unaudited prototype.</p></article>
-        <article><h3>Your approval is the final step</h3><p>Session signatures cannot authorize payment. Both participants must separately approve the exact payout, recipients, fees and deadline.</p></article>
-        <article><h3>An existing fallback stays available</h3><p>If there is no agreement, the configured independent evaluator can still decide the job. Sealed Split does not replace that role.</p></article>
-      </div>
-    </div>
-    <div class="build-note"><span>Built with TapeOut.<br><strong>Designed for X Layer.</strong></span><p>Working local-chain prototype for the X Layer × TapeOut Accelerate hackathon. Public-chain deployment, real-wallet compatibility and independent security review remain open.</p></div>
-  </section>
+    </section>
+  </div>
 
-  <section class="faq section wrap" id="questions" aria-labelledby="faq-title">
-    <div><h2 id="faq-title">A few things<br>worth knowing.</h2><p>Clear expectations are part of the agreement.</p></div>
-    <div class="questions">
-      <details><summary>Who is this being built for?<span aria-hidden="true">+</span></summary><p>Buyers and providers who disagree about payment for partly delivered project work, and escrow platforms serving them. This is the intended use case; customer demand has not yet been validated.</p></details>
-      <details><summary>Is a deal guaranteed if our choices overlap?<span aria-hidden="true">+</span></summary><p>No. One of four options is sampled independently. A deal is offered only if you both accept that option, even if another mutually acceptable split exists. With fixed choices, the chance is the number of jointly accepted options divided by four.</p></details>
-      <details><summary>What does the other person learn?<span aria-hidden="true">+</span></summary><p>The intended protocol reveals a matching sampled split or no deal, rather than the full set of choices. That result still reveals information. Repeated attempts can reveal more and change incentives. The app warns about locally recorded retries; it cannot enforce one attempt across all browsers.</p></details>
-      <details><summary>Does a match automatically move money?<span aria-hidden="true">+</span></summary><p>No. Both sides review and separately sign the exact payment. Either can decline. When submitted, the payment amount is public on chain. The underlying escrow and fallback evaluator retain their documented trust assumptions.</p></details>
-      <details><summary>Can I use this with an existing OKX task?<span aria-hidden="true">+</span></summary><p>Not as a drop-in connection to the live OKX marketplace. The prototype supports compatible escrow jobs configured to use our settlement contract from creation. Live-marketplace compatibility has not been established.</p></details>
-      <details><summary>What can I try today?<span aria-hidden="true">+</span></summary><p>You can explore the illustration here or open the development app for a configured local-chain test. The full flow has passed local Chrome tests using a test wallet. The prototype is unaudited and is not ready for real customer funds.</p></details>
+  <section class="band" id="how"><div class="wrap">
+    <h2>Four steps, one link to share.</h2>
+    <ol class="steps">
+      <li><div class="n" aria-hidden="true">1</div><h3>Fund the job</h3><p>The buyer opens a job, the provider names the price, and the buyer puts that amount in escrow. Nobody can take it out alone.</p></li>
+      <li><div class="n" aria-hidden="true">2</div><h3>Send one link</h3><p>The buyer puts four possible splits on the table and sends the provider a link. The provider's page checks who sent it before asking for anything.</p></li>
+      <li><div class="n" aria-hidden="true">3</div><h3>Tick in private</h3><p>Each of you ticks the splits you could live with. Your ticks stay in your own browser.</p></li>
+      <li><div class="n" aria-hidden="true">4</div><h3>Pay if you agree</h3><p>If you both ticked the drawn split, you each approve it and the escrow pays both sides.</p></li>
+    </ol>
+  </div></section>
+
+  <section class="band" id="learn"><div class="wrap">
+    <h2>What the other side learns about you.</h2>
+    <p class="intro">Ordinary haggling puts every offer on the table, including the ones that failed. This does not.</p>
+    <table class="learn">
+      <thead><tr><th scope="col"><span class="muted">Situation</span></th><th scope="col">Haggling in the open</th><th scope="col">Sealed Split</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">When you reach a deal</th><td data-label="Haggling in the open">They have seen every offer you made on the way.</td><td data-label="Sealed Split">They learn you accepted that one split.</td></tr>
+        <tr><th scope="row">When you do not</th><td data-label="Haggling in the open">They know how far you were willing to go, and so does the judge.</td><td data-label="Sealed Split">They learn there was no deal on this draw.</td></tr>
+        <tr><th scope="row">Whether bluffing helps</th><td data-label="Haggling in the open">Yes. The first number sets the price.</td><td data-label="Sealed Split">Not on a single attempt. Your ticks cannot move the draw.</td></tr>
+        <tr><th scope="row">How often it finds a deal</th><td data-label="Haggling in the open">Whenever one exists, if both keep conceding.</td><td data-label="Sealed Split">Less often. One draw can miss a split you would both have taken.</td></tr>
+      </tbody>
+    </table>
+  </div></section>
+
+  <section class="band" id="rule"><div class="wrap">
+    <h2>The rule is public. Your answers are not.</h2>
+    <div class="twocol">
+      <div>
+        <p class="lead">The rule that compares your answers is a small circuit of 39 logic gates in the TapeOut format, the kind X Layer stores on chain where anyone can read it. Your two browsers run that circuit together, so neither answer is sent to us.</p>
+        <dl class="fact">
+          <dt>Circuit</dt><dd>39 gates, 12 inputs, 5 outputs</dd>
+          <dt>Network</dt><dd>X Layer</dd>
+          <dt>Payment</dt><dd>Held in an escrow job. Paid only when both sides sign the same amounts.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>What it does not do</h3>
+        <ul class="plain">
+          <li>It does not guarantee a deal. One draw can miss a split you both wanted.</li>
+          <li>It does not force payment. After a match, each of you still approves the payout.</li>
+          <li>It does not hide the final amount. A settled payout is public on chain.</li>
+          <li>It has not been audited. Use small amounts.</li>
+        </ul>
+      </div>
     </div>
-  </section>
-  <section class="closing section wrap"><div><h2>Leave room<br>for agreement.</h2><p>Explore the working prototype and the choices behind it.</p></div><a class="button" href="app.html">Open prototype <span aria-hidden="true">↗</span></a></section>
+  </div></section>
+
+  <section class="band" id="questions"><div class="wrap">
+    <h2>Questions people ask first.</h2>
+    <div class="faq">
+      <details><summary>Who is this for?</summary><p>Buyers and providers who disagree about how much of a job was delivered, and the escrow platforms that serve them. We have not yet tested demand with real customers.</p></details>
+      <details><summary>Is a deal guaranteed if our ticks overlap?</summary><p>No. One of the four splits is drawn. You get a deal only if you both ticked that one, even if you overlap on another. With fixed ticks, the chance is the number of splits you both ticked, divided by four.</p></details>
+      <details><summary>What does the other person learn?</summary><p>On a deal, that you accepted that one split. On no deal, only that this draw failed. Trying again on the same job reveals a little more each time, so the app warns you before a second attempt. It cannot stop someone retrying from another browser.</p></details>
+      <details><summary>Does a match move money automatically?</summary><p>No. After a match, each of you reviews the exact amounts and signs. Either of you can still say no. A settled payment is public on chain.</p></details>
+      <details><summary>What happens if we do not settle?</summary><p>Nothing changes. The money stays in escrow and the judge named when the job was opened can still decide it, all or nothing, exactly as before.</p></details>
+      <details><summary>Can I use it on an existing OKX task?</summary><p>Not as a drop-in for the live OKX marketplace. It works with escrow jobs that are set up to use our settlement contract from the start. We have not tested it against the live marketplace.</p></details>
+    </div>
+  </div></section>
+
+  <section class="end on-ink"><div class="wrap">
+    <h2>Settle it before someone else decides.</h2>
+    <div class="cta">
+      <a class="btn" href="app.html">Start a settlement</a>
+      <a class="btn quiet" href="#demo">Try the demo</a>
+    </div>
+    <small>Sealed Split is an unaudited prototype built for the X Layer TapeOut Accelerate hackathon. If you do not settle, the judge named when the job was opened decides.</small>
+  </div></section>
 </main>
-<footer class="site-footer wrap"><a class="wordmark" href="./">sealed<span>split</span><span class="wordmark-slash" aria-hidden="true">/</span></a><p>Private settlement. Shared control.</p><a href="#main">Back to top <span aria-hidden="true">↑</span></a><small>© 2026 Sealed Split. An experimental project.</small></footer>
 <!-- BUNDLE -->
 </body>
 </html>

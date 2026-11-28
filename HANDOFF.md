@@ -726,7 +726,7 @@ Needs the owner: send the outreach messages this week.
   `browser/landing.html`, `landing.css`, `landing.mjs`, `browser/app.html` (every `app.mjs` id kept; new ids start with
   `v-`; a presentation-only script at the end of the file shows one step at a time). One line added in `browser/app.mjs`
   (`data-split` on `#result`). `package-lock.json` gained the missing `ws` peer entry, so `npm ci` works; hosted
-  release regenerated and reinstalled cleanly. Originals: `artifacts/claude-backup-2026-11-28-before-redesign/`.
+  release regenerated and reinstalled cleanly. Originals: first git commit `47910e0`.
   Verified: 109 tests pass; full two-browser journey through the new screens settles on local anvil at desktop and
   phone sizes; no-deal plus second attempt behind the warning; five earlier regression modes unchanged.
   NOT driven through the new layout: expiry recovery, manual exchange, account switch, two-tab guard.
