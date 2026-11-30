@@ -337,6 +337,18 @@ and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the sett
 | `docs/research-notes.md` | The detailed build log: experiments, mechanism findings, evidence plan |
 | `artifacts/` | Review notes, measurements and run scripts |
 
+## Licence
+
+MIT, see [LICENSE](LICENSE). It covers everything in this repository, including the three contracts in
+`contracts/src/`. Those three files still carry the header they were deployed with (`UNLICENSED`): a contract's
+build fingerprint includes its comments, so editing the header would make `npm run verify` report that the code on
+chain no longer matches this repository. The header is left alone and this section is the grant.
+
+Code this project uses but does not contain is fetched at build time under its own licence: the `emp-wasm` engine,
+OpenZeppelin's contracts and OKX's ERC-8183 escrow source.
+
+The logo is in `design/logo/` (SVG, 256 and 1024 pixel PNG).
+
 ## Sources
 
 [TAP-02](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-02.md) ·
