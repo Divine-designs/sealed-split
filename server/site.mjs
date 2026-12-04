@@ -3,16 +3,21 @@ import path from 'node:path';
 import {normalizeDeployment} from '../src/deployment.mjs';
 import {createMailbox} from './mailbox.mjs';
 
-export function hostedConfiguration({origin,deployment,port='8080',host='127.0.0.1'}) {
+const plainOrigin=url=>url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash&&url.pathname==='/'&&url.hostname!=='localhost';
+export function hostedConfiguration({origin,frontend,deployment,port='8080',host='127.0.0.1'}) {
   const url=new URL(origin);
-  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||url.hostname==='localhost')
+  if(!plainOrigin(url))
     throw new Error('PUBLIC_ORIGIN must be one HTTPS origin without a path, credentials or parameters.');
+  // Optional: the one other origin whose pages may use this service's mailbox (a split deployment).
+  const front=frontend?new URL(frontend):null;
+  if(front&&(!plainOrigin(front)||front.origin===url.origin))
+    throw new Error('FRONTEND_ORIGIN must be one other HTTPS origin without a path, credentials or parameters.');
   const normalized=normalizeDeployment(deployment),rpc=new URL(normalized.rpcUrl);
   if(normalized.chainId!==196n||rpc.protocol!=='https:'||['localhost','127.0.0.1','[::1]'].includes(rpc.hostname)||rpc.hostname.endsWith('.localhost'))
     throw new Error('Hosted deployment requires X Layer and an HTTPS RPC reachable by participants.');
   if(!/^\d+$/.test(String(port))||Number(port)<1024||Number(port)>65535)throw new Error('PORT must be between 1024 and 65535.');
   if(!['127.0.0.1','0.0.0.0'].includes(host))throw new Error('HOST must be 127.0.0.1 or 0.0.0.0 behind a controlled TLS proxy.');
-  return Object.freeze({origin:url.origin,port:Number(port),host,deployment:JSON.stringify(deployment)});
+  return Object.freeze({origin:url.origin,...(front?{frontendOrigin:front.origin}:{}),port:Number(port),host,deployment:JSON.stringify(deployment)});
 }
 
 const assets=new Map([
@@ -49,7 +54,7 @@ export async function createHostedSite({config,root,now=Date.now,guard=createTra
     if(!resolved.startsWith(root+path.sep))throw new Error('Release asset escapes its root.');
     files.set(url,{data:await readFile(resolved),type:mime[path.extname(file)]});
   }
-  const mailbox=createMailbox({origin:config.origin,now});
+  const mailbox=createMailbox({origin:config.origin,frontendOrigin:config.frontendOrigin,now});
   return async(request,{peer='unknown'}={})=>{
     const url=new URL(request.url);
     if(url.origin!==config.origin||request.headers.get('host')!==new URL(config.origin).host)

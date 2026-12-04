@@ -5,8 +5,11 @@ const slots = new Set(['offer', 'answer', 'buyer-payment', 'provider-payment']);
 const digest = value => createHash('sha256').update(value).digest();
 // Ephemeral, bounded opaque-message storage for the unaudited rehearsal service.
 // No decryption keys, masks, plaintext or access logs. Restarts discard rooms.
-export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRooms = 256 } = {}) {
+// `frontendOrigin` is for a split deployment: the pages are served from another origin (which proxies
+// /_sealed/ here), so that origin, and only that one, is also accepted in a browser's Origin header.
+export function createMailbox({ origin, frontendOrigin, now = Date.now, ttlMs = 1800000, maxRooms = 256 } = {}) {
   const expectedOrigin = new URL(origin).origin, rooms = new Map();
+  const pageOrigins = new Set([expectedOrigin, ...(frontendOrigin ? [new URL(frontendOrigin).origin] : [])]);
   function prune() { for (const [id, room] of rooms) if (room.expires <= now()) rooms.delete(id); }
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: {
     'content-type': 'application/json', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
@@ -15,7 +18,7 @@ export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRoom
   return async function handle(request) {
     prune();
     const url = new URL(request.url), requestOrigin = request.headers.get('origin');
-    if (url.origin !== expectedOrigin || (requestOrigin && requestOrigin !== expectedOrigin)) return json({error:'Origin rejected'},403);
+    if (url.origin !== expectedOrigin || (requestOrigin && !pageOrigins.has(requestOrigin))) return json({error:'Origin rejected'},403);
     if (url.search || url.hash) return json({error:'Unexpected URL parameters'},400);
     if (url.pathname === '/_sealed/capabilities' && request.method === 'GET') return json({version:1,ttlMs,maxMessageBytes:MAX_MESSAGE_BYTES});
     const match = /^\/_sealed\/rooms\/([a-f0-9]{32})(?:\/(offer|answer|buyer-payment|provider-payment))?$/.exec(url.pathname);
@@ -26,7 +29,7 @@ export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRoom
     const auth = digest(authorization.slice(7));
     let room = rooms.get(id);
     if (!slot && request.method === 'POST') {
-      if (requestOrigin !== expectedOrigin) return json({error:'Origin required'},403);
+      if (!pageOrigins.has(requestOrigin)) return json({error:'Origin required'},403);
       if (room) return timingSafeEqual(auth,room.auth) ? json({expires:room.expires}) : json({error:'Room unavailable'},404);
       if (rooms.size >= maxRooms) return json({error:'Invitation capacity reached; try later'},503);
       room={auth,expires:now()+ttlMs,messages:new Map()};rooms.set(id,room);
@@ -36,7 +39,7 @@ export function createMailbox({ origin, now = Date.now, ttlMs = 1800000, maxRoom
     if (!slots.has(slot)) return json({error:'Invalid message slot'},400);
     if (request.method === 'GET') return room.messages.has(slot) ? json({message:room.messages.get(slot)}) : json({message:null},200);
     if (request.method !== 'PUT') return json({error:'Method not allowed'},405);
-    if (requestOrigin !== expectedOrigin) return json({error:'Origin required'},403);
+    if (!pageOrigins.has(requestOrigin)) return json({error:'Origin required'},403);
     const length = Number(request.headers.get('content-length'));
     if (length > MAX_MESSAGE_BYTES) return json({error:'Message too large'},413);
     let body;
