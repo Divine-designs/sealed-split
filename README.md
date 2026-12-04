@@ -11,10 +11,12 @@ other, to us, or to the chain.
 
 Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
-> **Status, 29 November 2026.** Four circuits and four contracts are live on X Layer mainnet. `npm run verify` checks
-> every claim about them against X Layer, read-only and with no wallet: **24 of 24 checks passed**. Every claim and
-> where to check it: [JUDGES.md](JUDGES.md). Not done yet: a public site, and a run with real wallet extensions on
-> mainnet. Everything below was run with test wallets on a local chain or on a copy of X Layer.
+> **Status, 4 December 2026.** The site is live at **https://sealed-split-production.up.railway.app**: the deal
+> check runs there between two people's browsers with no wallet. Four circuits and four contracts are live on X Layer
+> mainnet. `npm run verify` checks every claim about them against X Layer, read-only and with no wallet: **24 of 24
+> checks passed** on 29 November. Every claim and where to check it: [JUDGES.md](JUDGES.md). Not done yet: a run with
+> real wallet extensions on mainnet. The escrow, settlement and trade journeys below were run with test wallets on a
+> local chain or on a copy of X Layer.
 
 ## The story
 
