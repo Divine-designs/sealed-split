@@ -11,8 +11,9 @@ other, to us, or to the chain.
 
 Built for the X Layer × TapeOut Accelerate hackathon. Unaudited prototype.
 
-> **Status, 4 December 2026.** The site is live at **https://sealed-split-production.up.railway.app**: the deal
-> check runs there between two people's browsers with no wallet. Four circuits and four contracts are live on X Layer
+> **Status, 4 December 2026.** The site is live at **https://sealedsplit.vercel.app**: the deal check runs there
+> between two people's browsers with no wallet. The pages are served by Vercel and the message service runs on
+> Railway. Four circuits and four contracts are live on X Layer
 > mainnet. `npm run verify` checks every claim about them against X Layer, read-only and with no wallet: **24 of 24
 > checks passed** on 29 November. Every claim and where to check it: [JUDGES.md](JUDGES.md). Not done yet: a run with
 > real wallet extensions on mainnet. The escrow, settlement and trade journeys below were run with test wallets on a
@@ -305,7 +306,9 @@ real one: [browser/LOCAL-DEMO.md](browser/LOCAL-DEMO.md) walks through a disposa
 Scripts that drive both pages in two real browsers are in `artifacts/claude-try-run/` and `artifacts/claude-ui-run/`.
 
 To host it, `npm run release:prepare` writes `build/hosted-release/`, a small Node service that serves the three pages
-and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the settings.
+and the message service behind an HTTPS proxy. Its `START-HERE.txt` has the settings. The pages can also be served
+from one other origin that proxies `/_sealed/` to the service: name that origin in `FRONTEND_ORIGIN` and the service
+accepts it, and no other. That is how the live site runs.
 
 ## Where data lives
 
